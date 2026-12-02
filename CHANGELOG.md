@@ -1,0 +1,31 @@
+# FTMaster — journal des versions
+
+## 0.2.0 — 2 décembre 2026
+
+- Photo de profil (ta propre image, recadrée en carré) ou emblème au choix avec sa couleur.
+- Vitrine : 3 communes de ta collection montrées sur ton profil.
+- Amis : recherche de voyageurs, demandes envoyées et reçues, acceptation ou refus.
+- Classement global en 8 catégories (Prestige, Communes, Niveau, Grand Tour, Duels, Départements, Plus ou Moins, Quiz), pour tout le monde ou entre amis. Amis et classement passent par le stockage partagé de l'artifact claude.ai.
+- Escapades : notification au retour du voyageur (dans le jeu, et dans le navigateur si activé), badge sur « Jouer », bandeau sur l'accueil, compteur dans le titre de l'onglet.
+- Cartes plus grandes sur ordinateur (ouverture de pochette, duels), tailles calées sur la hauteur de l'écran.
+- Effet holographique (Brillante, Tricolore) sans coupure.
+- Les 12 premiers niveaux demandent plus d'expérience ; la suite de la courbe est inchangée.
+
+## 0.1.0 — 2 décembre 2026
+
+Première version de **FTMaster** (FrenchTownMaster), jeu de cartes à collectionner sur les communes de France.
+
+- 34 953 cartes : toutes les communes de France métropolitaine et d'outre-mer (DROM et collectivités), d'après les populations légales INSEE (millésime 2026).
+- Rareté selon le nombre d'habitants : Commune (moins de 500), Peu commune (500 à 1 999), Rare (2 000 à 9 999), Épique (10 000 à 49 999), Légendaire (50 000 à 199 999), Mythique (200 000 à 999 999), Capitale (Paris). Dans une même rareté, plus la commune est peuplée, plus elle est rare : Rochefourchat est la carte la plus commune, Paris la plus rare.
+- Série Mémoire : les six villages de Verdun « morts pour la France » (0 habitant), offerts aux niveaux 5, 10, 15, 20, 25 et 30.
+- Cartes illustrées à partir des vraies données (relief, littoral, type d'habitat, fenêtres allumées selon la population), mini-carte de France, trois finitions (Brillante, Dorée, Tricolore), rayonnement jusqu'au niveau 5.
+- Pochettes : Découverte gratuite toutes les 10 minutes, thématiques (Montagne, Littoral, Outre-mer, Grandes Villes, régions), Coffret Tricolore, garanties Épique/Légendaire/Mythique, pochettes surprises.
+- Collection par région et département avec paliers, 14 collections spéciales, carte de France interactive.
+- Modes : Duel (5 manches, 8 épreuves), Grand Tour (21 étapes, Paris à gagner), Quiz des Communes, Plus ou Moins, Escapades, Marché.
+- Progression : niveaux 1 à 100, quêtes du jour, récompense quotidienne, succès, dos de carte.
+
+### Données
+
+- Source : « Liste des communes de France » sur data.gouv.fr (millésime 2026) et geo.api.gouv.fr (collectivités d'outre-mer, superficies, centres).
+- Corrections : la commune 93066 (Saint-Denis, fusionnée avec Pierrefitte-sur-Seine en 2025) est nommée par erreur « Pierrefitte-sur-Seine » dans la source ; ~1 170 communes n'ont pas d'altitude minimale et maximale dans la source, leur altitude moyenne est affichée à la place (« ≈ »).
+- Reconstruire : `node tools/build-data.js`.
