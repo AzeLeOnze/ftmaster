@@ -4,6 +4,9 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.1', date: '2026-12-02', items: [
+      'FTMaster existe aussi pour Windows : un seul fichier FTMaster.exe, à télécharger depuis l’accueil ou le profil. Il ouvre le jeu dans sa propre fenêtre et marche hors ligne.'
+    ] },
     { v: '0.2.0', date: '2026-12-02', items: [
       'Photo de profil : envoie ta propre photo ou choisis un emblème et sa couleur.',
       'Ta vitrine : 3 communes de ta collection à montrer sur ton profil.',

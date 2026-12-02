@@ -1,8 +1,10 @@
 # FTMaster
 
-FrenchTownMaster, par Aze Le Onze : les 34 953 communes de France en cartes à collectionner. Version 0.2.0.
+FrenchTownMaster, par Aze Le Onze : les 34 953 communes de France en cartes à collectionner. Version 0.2.1.
 
 **Jouer : https://azeleonze.github.io/ftmaster/**
+
+**Version Windows : [FTMaster.exe](https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster.exe)** (Windows 10 et 11, un seul fichier, hors ligne ; Windows peut demander une confirmation au premier lancement car le fichier n'est pas signé).
 
 - Une carte par commune, outre-mer compris, avec ses vraies données : habitants, altitude, superficie, densité, gentilé.
 - La rareté vient du nombre d'habitants : Rochefourchat est la carte la plus commune, Paris la plus rare.

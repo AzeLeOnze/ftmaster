@@ -1,5 +1,9 @@
 # FTMaster — journal des versions
 
+## 0.2.1 — 2 décembre 2026
+
+- FTMaster pour Windows : `FTMaster.exe` (un seul fichier, Windows 10 et 11, hors ligne), téléchargeable depuis l'accueil et le profil, et sur la page des versions GitHub.
+
 ## 0.2.0 — 2 décembre 2026
 
 - Photo de profil (ta propre image, recadrée en carré) ou emblème au choix avec sa couleur.

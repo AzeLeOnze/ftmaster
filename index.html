@@ -744,6 +744,12 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 .rkN.m3{color:#f0a56b}
 .rkGap{text-align:center;color:var(--tx3)}
 .meTag{font-weight:500;font-size:13px}
+.winDl{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(100deg,rgba(91,140,255,.16),rgba(255,92,134,.1));border-color:rgba(124,140,255,.4)}
+.winDl>div{flex:1;min-width:220px}
+.winDl b{display:block;font-family:var(--disp);font-size:16px}
+.winDl small{display:block;color:var(--tx2);font-size:14px;margin-top:3px}
+.winDl .btn{text-decoration:none;color:#fff}
+.winIc{flex:none;display:grid;filter:drop-shadow(0 0 12px rgba(140,160,255,.6))}
 .rows.rank{gap:5px}
 .socNote{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}
 .socNote>.ic{width:24px;height:24px;color:var(--cyan);flex:none;margin-top:2px}
@@ -777,18 +783,18 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 <div id="toasts" aria-live="polite"></div>
 <canvas id="fxc"></canvas>
 
-<script src="js/data.js?v=0.2.0"></script>
-<script src="js/core.js?v=0.2.0"></script>
-<script src="js/catalog.js?v=0.2.0"></script>
-<script src="js/art.js?v=0.2.0"></script>
-<script src="js/state.js?v=0.2.0"></script>
-<script src="js/fx.js?v=0.2.0"></script>
-<script src="js/duel.js?v=0.2.0"></script>
-<script src="js/quiz.js?v=0.2.0"></script>
-<script src="js/map.js?v=0.2.0"></script>
-<script src="js/social.js?v=0.2.0"></script>
-<script src="js/ui.js?v=0.2.0"></script>
-<script src="js/main.js?v=0.2.0"></script>
+<script src="js/data.js?v=0.2.1"></script>
+<script src="js/core.js?v=0.2.1"></script>
+<script src="js/catalog.js?v=0.2.1"></script>
+<script src="js/art.js?v=0.2.1"></script>
+<script src="js/state.js?v=0.2.1"></script>
+<script src="js/fx.js?v=0.2.1"></script>
+<script src="js/duel.js?v=0.2.1"></script>
+<script src="js/quiz.js?v=0.2.1"></script>
+<script src="js/map.js?v=0.2.1"></script>
+<script src="js/social.js?v=0.2.1"></script>
+<script src="js/ui.js?v=0.2.1"></script>
+<script src="js/main.js?v=0.2.1"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 </script></body>

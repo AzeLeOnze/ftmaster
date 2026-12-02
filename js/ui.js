@@ -157,8 +157,18 @@
         return '<div class="lr" style="--rc:' + R.color + '">' + A.gem(R.color) + '<b class="ln">' + R.name + '</b><span class="lrng">' + FT.Quiz.rangeTxt(r) + '</span><span class="lch">' + (R.chance >= 0.1 ? FT.fmt1(R.chance, 1) : FT.fmt1(R.chance, 4)) + ' %</span><span class="lown">' + fmt(own) + ' / ' + fmt(tot) + '</span></div>';
       }).join('') + '</div>'
       + '<p class="muted sm">La plus commune : <a href="#" data-card="26274">Rochefourchat</a> (Drôme, ' + fmt(FT.card('26274').pop) + ' habitants). La plus rare : <a href="#" data-card="75056">Paris</a> (' + fmt(FT.card('75056').pop) + ' habitants), une chance sur un million… ou au bout du Grand Tour.</p></section>';
+    h += winBox();
     return h;
   };
+  // FTMaster pour Windows : le fichier de la dernière version publiée sur GitHub (pas affiché dans l'exe lui-même)
+  UI.WIN_URL = 'https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster.exe';
+  UI.inExe = function () { return location.hostname === 'jeu.ftmaster'; };
+  function winBox() {
+    if (UI.inExe()) return '';
+    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster pour Windows</b><small>Le jeu dans sa propre fenêtre, sans navigateur et hors ligne. Windows 10 et 11, un seul fichier, sans installation.</small></div>'
+      + '<a class="btn primary" href="' + UI.WIN_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Télécharger pour Windows</a></section>';
+  }
+  UI.winBox = winBox;
   AFTER.home = function (p, el) {
     const o = $('#hOpen');
     if (o) o.onclick = function () { FT.FX.openPack('decouverte'); };
@@ -726,6 +736,7 @@
       + '<label class="tgl"><input type="checkbox" id="notifSet"' + (set.notif ? ' checked' : '') + '> Notifications du navigateur quand une escapade se termine (FTMaster ouvert dans un onglet)</label></section>';
     h += '<section class="panel"><h2 class="sec">' + FT.icon('copy') + ' Sauvegarde</h2><p class="muted sm">Ta partie est gardée dans ce navigateur. Pour la reprendre ailleurs, copie ton code de sauvegarde et colle-le sur l’autre appareil.</p>'
       + '<div class="mBtns left"><button class="btn sm" id="svExp">' + FT.icon('copy') + ' Copier mon code</button><button class="btn sm" id="svImp">Coller un code</button><button class="btn sm danger" id="svReset">Tout recommencer</button></div></section>';
+    h += winBox();
     h += '<section class="panel about"><h2 class="sec">' + FT.icon('info') + ' À propos</h2><p>' + FT.logo(28) + ' <b>FTMaster</b> (FrenchTownMaster) · version ' + FT.VERSION + ' · <button class="link" id="pNotes">Notes de mise à jour</button></p>'
       + '<p class="muted sm">Toutes les communes de France, ' + fmt(FT.N) + ' cartes, avec leurs vraies données. Populations légales de l’INSEE (millésime 2026), altitudes, superficies, gentilés : fichier « Liste des communes de France » publié sur data.gouv.fr (licence ouverte) et geo.api.gouv.fr pour les collectivités d’outre-mer. Inspiré de WikiMasters et de CyngeneticMaster.</p></section>';
     return h;
