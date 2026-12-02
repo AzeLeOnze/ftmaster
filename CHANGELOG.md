@@ -1,5 +1,10 @@
 # FTMaster — journal des versions
 
+## 0.2.2 — 3 décembre 2026
+
+- Amis et classement sur le site GitHub et dans FTMaster.exe (Firebase : profil anonyme créé automatiquement, protection par Google ou e-mail pour le garder sur plusieurs appareils, recherche par nom, top 100 par catégorie). La version claude.ai garde son propre classement.
+- Statut Discord (Rich Presence) dans FTMaster.exe : ce que tu fais en direct (pochettes, duels avec le score, étape du Grand Tour, quiz, Plus ou Moins, collection), le temps de jeu et un bouton « Jouer à FTMaster ». Réglage pour le couper dans Profil › Réglages. Discord doit être ouvert sur le PC ; sans lui, rien ne change.
+
 ## 0.2.1 — 2 décembre 2026
 
 - FTMaster pour Windows : `FTMaster.exe` (un seul fichier, Windows 10 et 11, hors ligne), téléchargeable depuis l'accueil et le profil, et sur la page des versions GitHub.

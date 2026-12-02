@@ -130,6 +130,7 @@
   }
   function show() {
     const ov = $('#ov'), q = QZ.qs[QZ.k];
+    FT.UI.presence('Quiz des Communes', 'Question ' + (QZ.k + 1) + ' sur 10 · ' + QZ.score + ' bonne' + (QZ.score > 1 ? 's' : '') + ' réponse' + (QZ.score > 1 ? 's' : ''));
     ov.hidden = false; ov.className = 'ov quiz';
     let body = '';
     if (q.pins) {
@@ -202,6 +203,7 @@
   };
   function renderPM(revealed, ok) {
     const ov = $('#ov');
+    FT.UI.presence('Plus ou Moins', 'Série de ' + PM.streak + ' · record ' + G.bestStreak());
     ov.hidden = false; ov.className = 'ov pm';
     const a = FT.card(PM.a), b = FT.card(PM.b);
     ov.innerHTML = '<div class="pmWrap"><div class="qTop"><button class="iconbtn" id="pmQuit" aria-label="Quitter">' + FT.icon('close') + '</button>'

@@ -100,6 +100,7 @@
   UI.refresh = function () { const y = window.scrollY; render(); window.scrollTo(0, y); UI.flush(); };
   function render() {
     header();
+    if ($('#ov').hidden) viewPresence();
     const el = $('#view');
     const f = VIEWS[cur.v] || VIEWS.home;
     el.className = 'view v-' + cur.v;
@@ -169,6 +170,33 @@
       + '<a class="btn primary" href="' + UI.WIN_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Télécharger pour Windows</a></section>';
   }
   UI.winBox = winBox;
+
+  /* ---------- statut Discord (Rich Presence), seulement dans FTMaster.exe ---------- */
+  let lastPresence = '';
+  UI.presence = function (details, state) {
+    if (!UI.inExe() || !window.chrome || !window.chrome.webview) return;
+    const clean = function (t) { return String(t || '').replace(/[\u0000-\u001f]/g, ' ').trim(); };
+    const msg = G.settings().discord === false ? 'rpc-off' : 'rpc\u001f' + clean(details) + '\u001f' + clean(state);
+    if (msg === lastPresence) return;
+    lastPresence = msg;
+    try { window.chrome.webview.postMessage(msg); } catch (e) { /* hors de l'exe */ }
+  };
+  // ce que fait le joueur selon l'écran ouvert
+  function viewPresence() {
+    const v = cur.v, p = cur.p || {}, base = fmt(G.distinct()) + ' communes · niveau ' + G.level();
+    if (v === 'home') return UI.presence('Ouvre des pochettes', base);
+    if (v === 'col') return UI.presence(p.t === 'map' ? 'Regarde sa carte de France' : 'Parcourt sa collection', base);
+    if (v === 'alb') { const a = FT.album(p.id); return UI.presence('Collection : ' + (a ? a.name : 'une région'), base); }
+    if (v === 'set') { const st = FT.SETS[p.id]; return UI.presence('Collection : ' + (st ? (st.code ? st.code + ' ' : '') + st.name : 'une série'), st ? G.setProgress(p.id)[0] + ' / ' + st.cards.length + ' communes' : base); }
+    if (v === 'play') return UI.presence('Choisit un mode de jeu', base);
+    if (v === 'tour') return UI.presence('Prépare le Grand Tour', 'Étape ' + Math.min(21, G.tourBest() + 1) + ' sur 21');
+    if (v === 'deck') return UI.presence('Compose sa délégation', base);
+    if (v === 'exp') return UI.presence('Organise des escapades', base);
+    if (v === 'market') return UI.presence('Flâne au Marché', fmt(G.ecus()) + ' écus');
+    if (v === 'profile') return UI.presence(p.t === 'rank' ? 'Regarde le classement' : p.t === 'friends' ? 'Retrouve ses amis' : 'Regarde son profil', base);
+    return UI.presence('Joue à FTMaster', base);
+  }
+  UI.viewPresence = viewPresence;
   AFTER.home = function (p, el) {
     const o = $('#hOpen');
     if (o) o.onclick = function () { FT.FX.openPack('decouverte'); };
@@ -572,19 +600,26 @@
   }
   function socialNote() {
     if (So.state === 'loading' || (So.state === 'on' && !So.loaded && !So.slow)) return '<div class="panel socNote">' + FT.icon('clock') + '<p>Connexion au classement…</p></div>';
-    if (So.state !== 'on') return '<div class="panel socNote">' + FT.icon('info') + '<div><b>Les amis et le classement passent par claude.ai.</b><p class="muted sm">Ouvre FTMaster depuis son lien claude.ai pour retrouver les autres joueurs. Ta photo et ta vitrine sont déjà prêtes : elles apparaîtront là-bas.</p></div></div>';
+    if (So.state !== 'on') return '<div class="panel socNote">' + FT.icon('info') + '<div><b>Les amis et le classement ne répondent pas.</b><p class="muted sm">Il faut une connexion à Internet. Ta photo et ta vitrine sont déjà prêtes : elles apparaîtront dès que le jeu sera connecté.</p></div></div>';
     let h = '';
+    if (So.behind) h += '<div class="panel socNote">' + FT.icon('info') + '<div><b>Ton profil en ligne est plus avancé que cette partie.</b><p class="muted sm">Il a été enregistré depuis un autre appareil ou avant que tu recommences. Pour retrouver ta collection, colle ton code de sauvegarde (Profil › Sauvegarde). Sinon, tu peux remplacer le profil en ligne par cette partie.</p><button class="btn sm danger" id="socForce">Remplacer mon profil en ligne</button></div></div>';
     if (So.slow && !So.loaded) h += '<div class="panel socNote">' + FT.icon('clock') + '<p class="muted sm">Le classement ne répond pas encore : les données affichées peuvent être en retard.</p></div>';
-    if (!So.canWrite) h += '<div class="panel socNote">' + FT.icon('lock') + '<div><b>Tu peux regarder, pas encore participer.</b><p class="muted sm">Pour apparaître au classement et ajouter des amis, il faut que le propriétaire de FTMaster te donne l’accès « Contributeur » ou « Éditeur » dans le menu Partager.</p></div></div>';
+    if (!So.canWrite) h += '<div class="panel socNote">' + FT.icon('lock') + '<div><b>Tu peux regarder, pas encore participer.</b><p class="muted sm">' + (So.kind === 'claude' ? 'Pour apparaître au classement et ajouter des amis, il faut que le propriétaire de FTMaster te donne l’accès « Contributeur » ou « Éditeur » dans le menu Partager.' : 'Ton profil n’a pas pu être enregistré en ligne. Réessaie plus tard.') + '</p></div></div>';
     return h;
   }
   function playerRow(pl, right, extra) {
     const me = pl.id === So.me;
     return '<div class="prow' + (me ? ' me' : '') + '">' + (extra || '') + '<button class="prowMain" data-player="' + esc(pl.id) + '">' + FT.avatarHTML(pl, 42) + '<span class="rwN"><b>' + esc(pl.name) + (me ? ' <span class="muted meTag">(toi)</span>' : '') + '</b><small>Niv. ' + pl.lv + ' · ' + esc(pl.title) + '</small></span></button>' + (right || '') + '</div>';
   }
+  function accountHTML() {
+    if (So.kind !== 'firebase' || !So.account) return '';
+    if (!So.account.anonymous) return '<section class="panel acct">' + FT.icon('lock') + '<div><b>Profil protégé</b><small>Connecté avec ' + esc(So.account.email) + '. Sur un autre appareil (site, FTMaster.exe, autre PC), choisis « J’ai déjà un compte » pour retrouver tes amis et ton classement.</small></div></section>';
+    return '<section class="panel acct">' + FT.icon('user') + '<div><b>Ton profil est lié à cet appareil</b><small>Ajoute un e-mail et un mot de passe pour le garder si tu changes de navigateur ou joues aussi sur le site et FTMaster.exe.</small></div><span class="pActs">' + (UI.inExe() ? '' : '<button class="btn sm" id="acGoogle">' + FT.icon('user') + ' Avec Google</button>') + '<button class="btn sm primary" id="acLink">Avec un e-mail</button><button class="btn sm ghost" id="acIn">J’ai déjà un compte</button></span></section>';
+  }
   function friendsHTML() {
     let h = socialNote();
     if (So.state !== 'on') return h;
+    h += accountHTML();
     const inc = So.incoming().map(function (id) { return So.players[id]; }).filter(Boolean);
     const fr = So.friends().map(function (id) { return So.players[id]; }).filter(Boolean).sort(function (a, b) { return b.s.score - a.s.score; });
     const sent = So.sent().map(function (id) { return So.players[id]; }).filter(Boolean);
@@ -613,7 +648,7 @@
       return playerRow(pl, '<span class="pVal">' + esc(R.fmt(R.val(pl), pl)) + '</span>', '<span class="rkN' + medal + '">' + (k + 1) + '</span>');
     };
     h += '<section class="panel"><h2 class="sec">' + FT.icon(R.icon) + ' ' + R.name + ' <small class="muted">' + esc(R.desc) + ' · ' + r.list.length + ' joueur' + (r.list.length > 1 ? 's' : '') + '</small></h2>'
-      + (r.list.length ? '<div class="rows rank">' + top.map(row).join('') + (myK >= 100 ? '<div class="rkGap">…</div>' + row(r.list[myK], myK) : '') + '</div>' : '<p class="muted">Personne pour l’instant' + (fo ? ' parmi tes amis' : '') + '.</p>')
+      + (r.loading ? '<p class="muted">Chargement du classement…</p>' : r.list.length ? '<div class="rows rank">' + top.map(row).join('') + (myK >= 100 ? '<div class="rkGap">…</div>' + row(r.list[myK], myK) : '') + '</div>' : '<p class="muted">Personne pour l’instant' + (fo ? ' parmi tes amis' : '') + '.</p>')
       + (myK < 0 && So.canWrite ? '<p class="muted sm">Ton profil arrive dans quelques secondes.</p>' : '') + '</section>';
     return h;
   }
@@ -638,14 +673,23 @@
   }
   function afterSocial(p, el) {
     bindFriendBtns(el, false);
+    const fo = $('#socForce', el); if (fo) fo.onclick = function () { UI.confirm('Remplacer ton profil en ligne ?', 'Ton classement et ta vitrine en ligne prendront les valeurs de cette partie.', 'Remplacer', function () { So.forcePush(); }); };
+    const al = $('#acLink', el); if (al) al.onclick = function () { accountModal('link'); };
+    const ai = $('#acIn', el); if (ai) ai.onclick = function () { accountModal('in'); };
+    const ag = $('#acGoogle', el); if (ag) ag.onclick = function () {
+      ag.disabled = true;
+      So.google().then(function () { S.good(); UI.toast('Profil protégé avec Google', 'check', '#3ee39a'); UI.refresh(); }, function (e) {
+        ag.disabled = false;
+        if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return;
+        UI.toast(e && e.code === 'auth/popup-blocked' ? 'La fenêtre de Google a été bloquée par le navigateur' : e && e.code === 'auth/unauthorized-domain' ? 'Ce site n’est pas autorisé dans Firebase (Domaines autorisés)' : 'La connexion Google n’a pas marché', 'close', '#ff4f6d');
+      });
+    };
     $$('[data-player]', el).forEach(function (b) { b.onclick = function () { UI.showPlayer(b.dataset.player); }; });
     const inp = $('#plSearch', el);
     if (inp) {
       const res = $('#plRes', el);
-      const draw = function () {
-        const q = FT.norm(inp.value);
-        if (!q) { res.innerHTML = ''; return; }
-        const hits = Object.keys(So.players).map(function (id) { return So.players[id]; }).filter(function (pl) { return pl.id !== So.me && FT.norm(pl.name).indexOf(q) >= 0; }).slice(0, 20);
+      let timer = 0, ask = 0;
+      const draw = function (hits) {
         res.innerHTML = hits.length ? hits.map(function (pl) {
           const rel = So.relation(pl.id);
           const b = !So.canWrite ? '' : rel === 'friend' ? '<span class="chipS">Ami</span>' : rel === 'sent' ? '<span class="chipS">Demande envoyée</span>' : rel === 'incoming' ? '<button class="btn sm primary" data-acc="' + esc(pl.id) + '">Accepter</button>' : '<button class="btn sm primary" data-acc="' + esc(pl.id) + '">Ajouter</button>';
@@ -655,7 +699,13 @@
         $$('[data-player]', res).forEach(function (b) { b.onclick = function () { UI.showPlayer(b.dataset.player); }; });
         So.loadPhotos(hits.map(function (x) { return x.id; }));
       };
-      inp.oninput = draw;
+      inp.oninput = function () {
+        clearTimeout(timer);
+        const q = inp.value.trim(), n = ++ask;
+        if (!q) { res.innerHTML = ''; return; }
+        res.innerHTML = '<p class="muted sm">Recherche…</p>';
+        timer = setTimeout(function () { So.search(q).then(function (hits) { if (n === ask) draw(hits); }, function () { if (n === ask) res.innerHTML = '<p class="muted sm">La recherche ne répond pas.</p>'; }); }, 300);
+      };
     }
     So.loadPhotos($$('[data-photo]', el).map(function (x) { return x.dataset.photo; }));
   }
@@ -667,6 +717,46 @@
       UI.refresh();
     }
   });
+  const AUTH_ERR = {
+    'auth/email-already-in-use': 'Cette adresse a déjà un compte FTMaster : choisis « J’ai déjà un compte ».',
+    'auth/credential-already-in-use': 'Cette adresse a déjà un compte FTMaster : choisis « J’ai déjà un compte ».',
+    'auth/invalid-email': 'Cette adresse e-mail n’est pas valide.',
+    'auth/weak-password': 'Mot de passe trop court : 6 caractères au moins.',
+    'auth/missing-password': 'Il manque le mot de passe.',
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+    'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
+    'auth/user-not-found': 'Aucun compte avec cette adresse.',
+    'auth/too-many-requests': 'Trop d’essais : réessaie dans quelques minutes.',
+    'auth/network-request-failed': 'Pas de connexion à Internet.',
+    'auth/operation-not-allowed': 'Cette méthode de connexion n’est pas activée pour FTMaster.'
+  };
+  function accountModal(mode) {
+    const link = mode === 'link';
+    UI.modal('<h2>' + (link ? 'Protéger mon profil' : 'J’ai déjà un compte') + '</h2>'
+      + '<p class="muted sm">' + (link ? 'Ton profil, tes amis et ton classement seront rattachés à cette adresse. Tu pourras les retrouver sur tous tes appareils.' : 'Tu retrouves ton profil en ligne, tes amis et ton classement. Ta collection, elle, reste celle de cet appareil : pour la reprendre aussi, colle ton code de sauvegarde (Profil › Sauvegarde).') + '</p>'
+      + '<form id="acForm"><label class="lbl" for="acMail">E-mail</label><input class="inp" id="acMail" type="email" autocomplete="email" required>'
+      + '<label class="lbl" for="acPw">Mot de passe' + (link ? ' (6 caractères au moins)' : '') + '</label><input class="inp" id="acPw" type="password" autocomplete="' + (link ? 'new-password' : 'current-password') + '" minlength="6" required>'
+      + '<p class="formErr" id="acErr" role="alert"></p>'
+      + '<div class="mBtns">' + (link ? '' : '<button type="button" class="btn ghost sm" id="acReset">Mot de passe oublié</button>') + '<button type="button" class="btn" data-close>Annuler</button><button class="btn primary" id="acOk">' + (link ? 'Protéger' : 'Se connecter') + '</button></div></form>', { cls: 'small' });
+    const err = $('#acErr'), ok = $('#acOk');
+    const fail = function (e) { ok.disabled = false; err.textContent = AUTH_ERR[e && e.code] || 'Ça n’a pas marché. Réessaie.'; };
+    $('#acForm').onsubmit = function (ev) {
+      ev.preventDefault();
+      const mail = $('#acMail').value.trim(), pw = $('#acPw').value;
+      ok.disabled = true; err.textContent = '';
+      (link ? So.link(mail, pw) : So.signIn(mail, pw)).then(function () {
+        UI.closeModal(); S.good();
+        UI.toast(link ? 'Profil protégé' : 'Connecté à ton profil', 'check', '#3ee39a');
+        UI.refresh();
+      }, fail);
+    };
+    const rs = $('#acReset');
+    if (rs) rs.onclick = function () {
+      const mail = $('#acMail').value.trim();
+      if (!mail) { err.textContent = 'Écris d’abord ton adresse e-mail.'; return; }
+      So.resetPassword(mail).then(function () { err.textContent = ''; UI.toast('E-mail envoyé pour choisir un nouveau mot de passe', 'check', '#3ee39a'); }, fail);
+    };
+  }
   FT.on('friendreq', function (pl) {
     UI.toast(pl.name + ' veut devenir ton ami', 'people', '#3ee39a', function () { UI.go('profile', { t: 'friends' }); });
     S.good();
@@ -733,6 +823,7 @@
       + '<label class="rng">Volume <input type="range" min="0" max="1" step="0.05" value="' + set.vol + '" id="vol"></label>'
       + '<label class="tgl"><input type="checkbox" data-set="fast"' + (set.fast ? ' checked' : '') + '> Animations rapides</label>'
       + '<label class="tgl"><input type="checkbox" data-set="calm"' + (set.calm ? ' checked' : '') + '> Effets réduits (moins de particules et de mouvements)</label>'
+      + (UI.inExe() ? '<label class="tgl"><input type="checkbox" data-set="discord"' + (set.discord !== false ? ' checked' : '') + '> Afficher ce que je fais dans mon statut Discord</label>' : '')
       + '<label class="tgl"><input type="checkbox" id="notifSet"' + (set.notif ? ' checked' : '') + '> Notifications du navigateur quand une escapade se termine (FTMaster ouvert dans un onglet)</label></section>';
     h += '<section class="panel"><h2 class="sec">' + FT.icon('copy') + ' Sauvegarde</h2><p class="muted sm">Ta partie est gardée dans ce navigateur. Pour la reprendre ailleurs, copie ton code de sauvegarde et colle-le sur l’autre appareil.</p>'
       + '<div class="mBtns left"><button class="btn sm" id="svExp">' + FT.icon('copy') + ' Copier mon code</button><button class="btn sm" id="svImp">Coller un code</button><button class="btn sm danger" id="svReset">Tout recommencer</button></div></section>';
@@ -753,7 +844,7 @@
       i.onkeydown = function (e) { if (e.key === 'Enter') $('#nmOk').click(); };
     };
     $$('[data-back]', el).forEach(function (b) { b.onclick = function () { G.setBack(b.dataset.back); S.click(); UI.refresh(); }; });
-    $$('[data-set]', el).forEach(function (c) { c.onchange = function () { G.setSetting(c.dataset.set, c.checked); document.body.classList.toggle('calm', !!G.settings().calm); }; });
+    $$('[data-set]', el).forEach(function (c) { c.onchange = function () { G.setSetting(c.dataset.set, c.checked); document.body.classList.toggle('calm', !!G.settings().calm); if (c.dataset.set === 'discord') viewPresence(); }; });
     $('#vol').oninput = function () { G.setSetting('vol', +this.value); };
     $('#notifSet').onchange = function () {
       const box = this;

@@ -166,6 +166,7 @@
     ov.hidden = false; ov.className = 'ov opening';
     const best = Math.max.apply(null, res.pulls.map(function (p) { return FT.card(p.id).r; }));
     O = { res: res, k: -1, flipped: [], best: best, type: res.type };
+    FT.UI.presence('Ouvre une pochette ' + FT.PACKS[res.type].name, FT.fmt(G.distinct()) + ' communes');
     ov.innerHTML = '<canvas class="fxBack" id="fxBack"></canvas><div class="opStage" id="opStage">'
       + '<div class="opPackWrap" id="opPackWrap">' + (res.secret ? '<div class="opSecret">Pochette surprise ! C’était une ' + FT.esc(FT.PACKS[res.type].name) + '</div>' : '')
       + FX.packArt(res.type, 'big' + (best >= 3 ? ' tease r' + best : '')) + '<div class="opHint">Touche la pochette pour l’ouvrir</div></div>'
@@ -238,6 +239,7 @@
       else info += '<span class="dupb">Doublon · ×' + G.count(p.id) + '</span>';
       if (p.fin) info += '<span class="finb f' + p.fin + '">' + FT.FINS[p.fin].name + '</span>';
       if (c.r >= 4) info += '<span class="odds">1 chance sur ' + FT.fmt(1 / FT.oddsOf(c.i)) + '</span>';
+      if (c.r >= 3) FT.UI.presence('Ouvre une pochette ' + FT.PACKS[O.res.type].name, 'Vient de tirer ' + c.name + ' (' + R.name + ')');
       $('#opInfo').innerHTML = info;
     }, fast() ? 60 : 200);
   }

@@ -141,9 +141,11 @@
     const c = FT.crit(cid);
     return '<div class="crit' + (small ? ' sm' : '') + '">' + FT.icon(c.icon) + '<div><b>' + c.name + '</b>' + (small ? '' : '<span>La commune ' + c.verb + ' l’emporte</span>') + '</div></div>';
   }
+  function presenceTitle() { return D.mode === 'tour' ? 'Grand Tour · étape ' + D.stage + ' : ' + FT.TOUR[D.stage - 1].name : 'Duel contre ' + D.opp.name; }
   function render() {
     const ov = $('#ov');
     ov.hidden = false; ov.className = 'ov duel';
+    FT.UI.presence(presenceTitle(), 'Manche ' + Math.min(5, D.round + 1) + ' sur 5 · ' + D.score[0] + ' – ' + D.score[1]);
     const cid = D.crits[D.round];
     let me = '', op = '';
     D.opp.hand.forEach(function (c) { op += '<div class="oslot' + (c.used ? ' used' : '') + '">' + (c.used ? A.card(c.i, { lv: c.lv, fin: c.fin, nofx: true }) : A.back(G.back())) + '</div>'; });
@@ -234,6 +236,7 @@
 
   function finish(quit) {
     const win = !quit && D.score[0] > D.score[1], draw = !quit && D.score[0] === D.score[1];
+    if (!quit) FT.UI.presence(presenceTitle(), (win ? 'Victoire ' : draw ? 'Égalité ' : 'Défaite ') + D.score[0] + ' – ' + D.score[1]);
     let rw;
     if (D.mode === 'tour') {
       const first = win && G.tourBest() < D.stage;

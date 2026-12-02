@@ -1,13 +1,17 @@
 /* FTMaster — profil public, amis et classement.
- * Les données partagées passent par le stockage de l'artifact claude.ai (capacité « db ») :
+ * Deux façons de partager les profils, avec les mêmes données :
+ *   - Firebase (site GitHub, FTMaster.exe) : Firestore + connexion anonyme (et un e-mail pour garder son profil sur plusieurs appareils).
+ *     La configuration est dans js/firebase-config.js.
+ *   - le stockage de l'artifact claude.ai (capacité « db ») quand le jeu tourne dans claude.ai.
  *   players/<id>  le profil public de chaque joueur (écrit par lui seul) : pseudo, avatar, vitrine, statistiques, amis
  *   photos/<id>   sa photo de profil (petite image JPEG), lue seulement quand on l'affiche
  * Une demande d'ami = je mets ton id dans ma liste ; l'amitié = chacun a l'autre dans sa liste.
- * Hors de claude.ai (aperçu local, site statique), tout cela reste simplement éteint. */
+ * Sans l'un ni l'autre (aperçu local sans configuration), tout cela reste éteint. */
 (function (FT) {
   'use strict';
   const G = FT.G, esc = FT.esc;
-  const So = FT.Social = { state: 'off', me: null, players: {}, photos: {}, canWrite: true };
+  const So = FT.Social = { state: 'off', kind: '', me: null, players: {}, photos: {}, listsMe: {}, boards: {}, canWrite: true, account: null };
+  let B = null;   // le « backend » choisi : claude ou firebase
 
   /* ---------- avatars ---------- */
   FT.AV_ICONS = ['compass', 'wave', 'mountain', 'tower', 'crown', 'palm', 'star', 'heart', 'bike', 'flag', 'city', 'sparkle', 'rise', 'people', 'wand', 'trophy'];
@@ -44,7 +48,7 @@
     });
   };
 
-  /* ---------- profil public (calculé depuis la partie) ---------- */
+  /* ---------- catégories du classement ---------- */
   FT.RANKS = [
     { id: 'score', name: 'Prestige', icon: 'crown', desc: 'Collection pondérée par la rareté', val: function (p) { return p.s.score; }, fmt: function (v) { return FT.fmt(v) + ' pts'; } },
     { id: 'cards', name: 'Communes', icon: 'cards', desc: 'Communes différentes', val: function (p) { return p.s.cards; }, fmt: function (v) { return FT.fmt(v); } },
@@ -55,77 +59,121 @@
     { id: 'pm', name: 'Plus ou Moins', icon: 'updown', desc: 'Meilleure série', val: function (p) { return p.s.pm; }, fmt: function (v) { return FT.fmt(v); } },
     { id: 'quiz', name: 'Quiz', icon: 'quiz', desc: 'Quiz réussis à 10/10', val: function (p) { return p.s.quiz * 100 + p.s.quizBest; }, fmt: function (v, p) { return p.s.quiz + ' × 10/10'; } }
   ];
+  const rankOf = function (cat) { return FT.RANKS.filter(function (r) { return r.id === cat; })[0] || FT.RANKS[0]; };
+
+  /* ---------- profil public (calculé depuis la partie) ---------- */
   So.publicDoc = function () {
     const pr = G.profile(), xi = G.xpInfo(), st = G.stats();
     let tourW = 0; for (let n = 1; n <= 21; n++) tourW += G.tourWins(n) || 0;
-    return {
-      v: 1, name: G.name(), av: pr.av, col: pr.col | 0, hasPhoto: !!pr.photo,
-      show: pr.show.map(function (id) { return [id, G.lv(id), G.bestFin(id)]; }),
+    const d = {
+      v: 2, name: G.name(), nameLc: FT.norm(G.name()), av: pr.av, col: pr.col | 0, hasPhoto: !!pr.photo,
+      show: pr.show.map(function (id) { return { id: id, lv: G.lv(id), fin: G.bestFin(id) }; }),
       lv: xi.level, xp: G.raw().xp, title: G.title(),
       s: { score: G.prestige(), cards: G.distinct(), tour: G.tourBest(), tourW: tourW, duels: st.duelsW, deps: G.setsDone('dep'), pm: st.bestStreak, quiz: st.quizPerfect, quizBest: st.bestQuiz, ach: FT.ACH.filter(function (a) { return G.achDone(a.id); }).length },
       friends: G.social().friends.slice(), declined: G.social().declined.slice()
     };
+    d.rk = {};   // valeurs de tri du classement (un champ par catégorie, pour les requêtes Firestore)
+    FT.RANKS.forEach(function (R) { d.rk[R.id] = R.val(d); });
+    return d;
   };
   function cleanPlayer(id, d) {
     if (!d || typeof d !== 'object') return null;
     const n = function (x) { x = +x; return isFinite(x) && x >= 0 ? Math.floor(x) : 0; };
     const s = d.s || {};
+    const show = (Array.isArray(d.show) ? d.show : []).slice(0, 3).map(function (x) {
+      return Array.isArray(x) ? { id: String(x[0]), lv: x[1], fin: x[2] } : x && typeof x === 'object' ? { id: String(x.id), lv: x.lv, fin: x.fin } : null;   // ancien format : [id, niveau, finition]
+    }).filter(function (x) { return x && FT.exists(x.id); }).map(function (x) { return [x.id, FT.clamp(n(x.lv) || 1, 1, 5), FT.clamp(n(x.fin), 0, 3)]; });
     return {
       id: id, name: String(d.name || 'Voyageur').slice(0, 24), av: String(d.av || ''), col: n(d.col) % FT.AV_COLORS.length, hasPhoto: !!d.hasPhoto,
-      show: (Array.isArray(d.show) ? d.show : []).slice(0, 3).filter(function (x) { return Array.isArray(x) && FT.exists(String(x[0])); }).map(function (x) { return [String(x[0]), FT.clamp(n(x[1]) || 1, 1, 5), FT.clamp(n(x[2]), 0, 3)]; }),
-      lv: FT.clamp(n(d.lv) || 1, 1, 100), xp: n(d.xp), title: String(d.title || '').slice(0, 40),
+      show: show, lv: FT.clamp(n(d.lv) || 1, 1, 100), xp: n(d.xp), title: String(d.title || '').slice(0, 40),
       s: { score: n(s.score), cards: Math.min(n(s.cards), FT.N), tour: Math.min(n(s.tour), 21), tourW: n(s.tourW), duels: n(s.duels), deps: Math.min(n(s.deps), 106), pm: n(s.pm), quiz: n(s.quiz), quizBest: Math.min(n(s.quizBest), 10), ach: n(s.ach) },
       friends: (Array.isArray(d.friends) ? d.friends : []).filter(function (x) { return typeof x === 'string'; }),
       declined: (Array.isArray(d.declined) ? d.declined : []).filter(function (x) { return typeof x === 'string'; }),
       t: n(d.t)
     };
   }
+  function keep(id, data) { const p = cleanPlayer(id, data); if (p) So.players[id] = p; return p; }
 
   /* ---------- amis ---------- */
   // relation avec un autre joueur : friend, sent (demande envoyée), incoming (demande reçue), none
   So.relation = function (id) {
-    const mine = G.social(), other = So.players[id];
-    const iList = mine.friends.indexOf(id) >= 0, heList = !!other && other.friends.indexOf(So.me) >= 0;
+    const mine = G.social();
+    const iList = mine.friends.indexOf(id) >= 0, heList = !!So.listsMe[id];
     if (iList && heList) return 'friend';
     if (iList) return 'sent';
     if (heList && mine.declined.indexOf(id) < 0) return 'incoming';
     return 'none';
   };
-  So.incoming = function () { return Object.keys(So.players).filter(function (id) { return id !== So.me && So.relation(id) === 'incoming'; }); };
-  So.friends = function () { return Object.keys(So.players).filter(function (id) { return id !== So.me && So.relation(id) === 'friend'; }); };
-  So.sent = function () { return G.social().friends.filter(function (id) { return So.relation(id) === 'sent'; }); };
-  So.request = function (id) { G.setFriend(id, true); push(true); };
+  So.incoming = function () { return Object.keys(So.listsMe).filter(function (id) { return id !== So.me && So.relation(id) === 'incoming'; }); };
+  So.friends = function () { return Object.keys(So.listsMe).filter(function (id) { return id !== So.me && So.relation(id) === 'friend'; }); };
+  So.sent = function () { const out = G.social().friends.filter(function (id) { return So.relation(id) === 'sent'; }); fetchPlayers(out); return out; };
+  So.request = function (id) { G.setFriend(id, true); push(true); FT.emit('social'); };
   So.accept = So.request;
-  So.decline = function (id) { G.setFriend(id, false); push(true); };   // refuser, annuler ou retirer : on n'est plus dans la liste
+  So.decline = function (id) { G.setFriend(id, false); push(true); FT.emit('social'); };   // refuser, annuler ou retirer
+
+  // profils à connaître (demandes envoyées, joueur ouvert) : lus une fois
+  const fetching = {};
+  function fetchPlayers(ids) {
+    if (!B || !B.getPlayer) return;
+    ids.forEach(function (id) {
+      if (So.players[id] || fetching[id]) return;
+      fetching[id] = true;
+      B.getPlayer(id).then(function (d) { if (d && keep(id, d)) FT.emit('social'); }, function () { fetching[id] = false; });
+    });
+  }
+  So.fetchPlayers = fetchPlayers;
 
   /* ---------- classement ---------- */
   So.ranking = function (cat, friendsOnly) {
-    const R = FT.RANKS.filter(function (r) { return r.id === cat; })[0] || FT.RANKS[0];
-    let list = Object.keys(So.players).map(function (id) { return So.players[id]; });
-    if (friendsOnly) { const f = So.friends(); list = list.filter(function (p) { return p.id === So.me || f.indexOf(p.id) >= 0; }); }
+    const R = rankOf(cat);
+    let list;
+    if (friendsOnly) list = [So.me].concat(So.friends()).map(function (id) { return So.players[id]; }).filter(Boolean);
+    else {
+      const b = So.boards[R.id];
+      if (!b || Date.now() - b.at > 60000) loadBoard(R.id);
+      list = b ? b.ids.map(function (id) { return So.players[id]; }).filter(Boolean) : [];
+      if (So.players[So.me] && list.indexOf(So.players[So.me]) < 0) list.push(So.players[So.me]);
+    }
     list.sort(function (a, b) { return R.val(b) - R.val(a) || a.name.localeCompare(b.name); });
-    return { R: R, list: list };
+    return { R: R, list: list, loading: !friendsOnly && !So.boards[R.id] };
+  };
+  const boardBusy = {};
+  function loadBoard(cat) {
+    if (!B || boardBusy[cat]) return;
+    boardBusy[cat] = true;
+    B.board(cat).then(function (rows) {
+      boardBusy[cat] = false;
+      So.boards[cat] = { at: Date.now(), ids: rows.map(function (r) { return keep(r.id, r.data) ? r.id : null; }).filter(Boolean) };
+      FT.emit('social');
+    }, function () { boardBusy[cat] = false; So.boards[cat] = { at: Date.now(), ids: [] }; FT.emit('social'); });
+  }
+  // recherche d'un voyageur par le début de son nom
+  So.search = function (q) {
+    q = FT.norm(q);
+    if (!B || !q) return Promise.resolve([]);
+    return B.search(q).then(function (rows) {
+      return rows.map(function (r) { return keep(r.id, r.data); }).filter(function (p) { return p && p.id !== So.me; });
+    });
   };
 
   /* ---------- photos des autres (lues à la demande, gardées en mémoire) ---------- */
   const asked = {};
   So.loadPhotos = function (ids) {
-    if (!So.db) return;
+    if (!B) return;
     ids.forEach(function (id) {
       if (asked[id] || id === So.me) return;
       const p = So.players[id]; if (!p || !p.hasPhoto) return;
       asked[id] = true;
-      So.db.doc('photos/' + id).get().then(function (snap) {
-        const d = snap.exists ? snap.data() : null;
-        if (d && typeof d.data === 'string' && d.data.indexOf('data:image/jpeg;base64,') === 0 && d.data.length < 60000) {
-          So.photos[id] = d.data;
-          FT.$$('[data-photo="' + id + '"]').forEach(function (el) { const img = document.createElement('img'); img.src = d.data; img.alt = ''; el.textContent = ''; el.appendChild(img); el.removeAttribute('data-photo'); });
+      B.getPhoto(id).then(function (data) {
+        if (typeof data === 'string' && data.indexOf('data:image/jpeg;base64,') === 0 && data.length < 60000) {
+          So.photos[id] = data;
+          FT.$$('[data-photo="' + id + '"]').forEach(function (el) { const img = document.createElement('img'); img.src = data; img.alt = ''; el.textContent = ''; el.appendChild(img); el.removeAttribute('data-photo'); });
         }
       }, function () { asked[id] = false; });
     });
   };
 
-  /* ---------- synchronisation ---------- */
+  /* ---------- envoi de mon profil (seulement quand il change) ---------- */
   let lastPushed = '', pushTimer = 0, busy = false, again = false, lastPhoto = null;
   function push(now) {
     if (So.state !== 'on' || !So.canWrite) return;
@@ -136,45 +184,151 @@
     if (busy) { again = true; return; }
     const d = So.publicDoc(), key = JSON.stringify(d);
     const photo = G.profile().photo;
+    // le profil en ligne a plus d'expérience que cette partie (autre appareil, partie recommencée) : on ne l'écrase pas sans accord
+    const remote = So.players[So.me];
+    if (remote && remote.xp > d.xp && !So.force) { if (!So.behind) { So.behind = true; FT.emit('social'); } return; }
+    So.behind = false;
     const tasks = [];
-    if (key !== lastPushed) { d.t = Date.now(); tasks.push(function () { return So.db.doc('players/' + So.me).set(d).then(function () { lastPushed = key; }); }); }
-    if (photo !== lastPhoto) tasks.push(function () { const ref = So.db.doc('photos/' + So.me); return (photo ? ref.set({ data: photo }) : ref.delete()).then(function () { lastPhoto = photo; }); });
+    if (key !== lastPushed) { d.t = Date.now(); tasks.push(function () { return B.savePlayer(d).then(function () { lastPushed = key; keep(So.me, d); }); }); }
+    if (photo !== lastPhoto) tasks.push(function () { return B.savePhoto(photo || null).then(function () { lastPhoto = photo; }); });
     if (!tasks.length) return;
     busy = true;
     tasks.reduce(function (p, t) { return p.then(t); }, Promise.resolve()).then(function () {
       busy = false; if (again) { again = false; doPush(); }
     }, function (e) {
       busy = false;
-      if (e && (e.code === 'invalid_argument' || e.code === 'not_granted' || e.code === 'revoked')) { So.canWrite = false; FT.emit('social'); }
-      else if (e && e.code === 'quota_exceeded') FT.emit('toast', { text: 'Le classement est plein : ton profil n’a pas pu être enregistré.', icon: 'info', color: '#ff4f6d' });
+      const code = e && e.code || '';
+      if (code === 'invalid_argument' || code === 'not_granted' || code === 'revoked' || code === 'permission-denied') { So.canWrite = false; FT.emit('social'); }
+      else if (code === 'quota_exceeded' || code === 'resource-exhausted') FT.emit('toast', { text: 'Le classement est plein pour aujourd’hui : ton profil sera envoyé plus tard.', icon: 'info', color: '#ff4f6d' });
     });
   }
   So.push = push;
+  So.forcePush = function () { So.force = true; So.behind = false; push(true); };
+  function resetPushed() { lastPushed = ''; lastPhoto = null; }
 
-  So.init = async function () {
-    if (!window.claude || typeof window.claude.use !== 'function') return;
-    So.state = 'loading'; FT.emit('social');
+  /* ---------- backend : stockage de l'artifact claude.ai ---------- */
+  async function claudeBackend() {
     let db = null, user = null;
     try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { db = null; }
     const id = user ? await user.id() : null;
-    if (!db || !id) { So.state = 'off'; FT.emit('social'); return; }
-    So.db = db; So.me = id;
-    try { const w = await user.can('data.write'); if (w === false) So.canWrite = false; } catch (e) { /* on laisse l'écriture décider */ }
-    So.state = 'on';
-    let seenIncoming = null;
+    if (!db || !id) return null;
+    try { const w = await user.can('data.write'); if (w === false) So.canWrite = false; } catch (e) { /* l'écriture décidera */ }
+    So.me = id;
+    // ici tout le monde est lu d'un coup : le classement et les demandes se calculent sur place
+    const all = function () { return Object.keys(So.players).map(function (k) { return So.players[k]; }); };
     const timer = setTimeout(function () { if (!So.loaded) { So.slow = true; FT.emit('social'); } }, 10000);
     db.collection('players').limit(1000).onSnapshot(function (snap) {
-      const P = {};
-      snap.docs.forEach(function (doc) { const p = cleanPlayer(doc.id, doc.data()); if (p) P[doc.id] = p; });
-      So.players = P;
+      const P = {}, L = {};
+      snap.docs.forEach(function (doc) { const p = cleanPlayer(doc.id, doc.data()); if (p) { P[doc.id] = p; if (p.friends.indexOf(So.me) >= 0) L[doc.id] = true; } });
+      So.players = P; So.listsMe = L;
+      FT.RANKS.forEach(function (R) { So.boards[R.id] = { at: Date.now() + 1e12, ids: Object.keys(P) }; });
       if (!snap.metadata.fromCache) { So.loaded = true; So.slow = false; clearTimeout(timer); }
+      FT.emit('socialdata');
+    }, function () { So.state = 'off'; clearTimeout(timer); FT.emit('social'); });
+    return {
+      savePlayer: function (d) { return db.doc('players/' + So.me).set(d); },
+      savePhoto: function (data) { const ref = db.doc('photos/' + So.me); return data ? ref.set({ data: data }) : ref.delete(); },
+      getPhoto: function (pid) { return db.doc('photos/' + pid).get().then(function (s) { const d = s.exists ? s.data() : null; return d && d.data; }); },
+      getPlayer: null,
+      board: function () { return Promise.resolve(all().map(function (p) { return { id: p.id, data: p }; })); },
+      search: function (q) { return Promise.resolve(all().filter(function (p) { return FT.norm(p.name).indexOf(q) >= 0; }).slice(0, 20).map(function (p) { return { id: p.id, data: p }; })); }
+    };
+  }
+
+  /* ---------- backend : Firebase (Firestore + connexion) ---------- */
+  const FB_V = '13.3.0';
+  async function firebaseBackend(cfg) {
+    const base = 'https://www.gstatic.com/firebasejs/' + FB_V + '/';
+    const [A, Au, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const app = A.initializeApp(cfg);
+    const auth = Au.getAuth(app);
+    const db = F.getFirestore(app);
+    const players = F.collection(db, 'players');
+    So.fb = { auth: auth, Au: Au };
+    let unsub = null;
+    const user = await new Promise(function (ok, ko) {
+      let first = true;
+      Au.onAuthStateChanged(auth, function (u) {
+        if (u) {
+          So.account = { anonymous: u.isAnonymous, email: u.email || '' };
+          if (first) { first = false; ok(u); }
+          else if (u.uid !== So.me) start(u);   // connexion à un autre compte (e-mail) : on repart de ce profil
+          else FT.emit('social');
+        } else if (first) Au.signInAnonymously(auth).catch(ko);
+      });
+    });
+    function start(u) {
+      So.me = u.uid; So.players = {}; So.listsMe = {}; So.boards = {}; So.loaded = false; So.canWrite = true; So.behind = false; So.force = false;
+      resetPushed();
+      if (unsub) unsub();
+      const timer = setTimeout(function () { if (!So.loaded) { So.slow = true; FT.emit('social'); } }, 10000);
+      // les joueurs qui m'ont mis dans leur liste : mes amis et les demandes reçues
+      unsub = F.onSnapshot(F.query(players, F.where('friends', 'array-contains', u.uid), F.limit(500)), function (snap) {
+        const L = {};
+        snap.docs.forEach(function (doc) { if (keep(doc.id, doc.data())) L[doc.id] = true; });
+        So.listsMe = L;
+        if (!snap.metadata.fromCache) { So.loaded = true; So.slow = false; clearTimeout(timer); }
+        FT.emit('socialdata');
+      }, function () { So.loaded = true; clearTimeout(timer); FT.emit('social'); });
+      F.getDoc(F.doc(db, 'players', u.uid)).then(function (s) { if (s.exists()) keep(u.uid, s.data()); push(true); }, function () { push(true); });
+      FT.emit('social');
+    }
+    start(user);
+    const rows = function (snap) { return snap.docs.map(function (d) { return { id: d.id, data: d.data() }; }); };
+    return {
+      savePlayer: function (d) { return F.setDoc(F.doc(db, 'players', So.me), d); },
+      savePhoto: function (data) { const ref = F.doc(db, 'photos', So.me); return data ? F.setDoc(ref, { data: data }) : F.deleteDoc(ref); },
+      getPhoto: function (pid) { return F.getDoc(F.doc(db, 'photos', pid)).then(function (s) { return s.exists() ? s.data().data : null; }); },
+      getPlayer: function (pid) { return F.getDoc(F.doc(db, 'players', pid)).then(function (s) { return s.exists() ? s.data() : null; }); },
+      board: function (cat) { return F.getDocs(F.query(players, F.orderBy('rk.' + cat, 'desc'), F.limit(100))).then(rows); },
+      search: function (q) { return F.getDocs(F.query(players, F.where('nameLc', '>=', q), F.where('nameLc', '<=', q + ''), F.limit(20))).then(rows); },
+      // compte : garder ce profil sur un autre appareil (e-mail + mot de passe)
+      link: function (email, pw) { return Au.linkWithCredential(auth.currentUser, Au.EmailAuthProvider.credential(email, pw)).then(function (r) { So.account = { anonymous: false, email: r.user.email }; FT.emit('social'); }); },
+      // compte Google (fenêtre de Google : sur le site seulement, pas dans l'exe)
+      google: function () {
+        const prov = new Au.GoogleAuthProvider(), u = auth.currentUser;
+        const done = function (r) { So.account = { anonymous: false, email: r.user.email || '' }; FT.emit('social'); return r; };
+        if (u && u.isAnonymous) {
+          return Au.linkWithPopup(u, prov).then(done, function (e) {
+            // ce compte Google a déjà un profil FTMaster : on s'y connecte
+            const cred = e && e.code === 'auth/credential-already-in-use' ? Au.GoogleAuthProvider.credentialFromError(e) : null;
+            if (cred) return Au.signInWithCredential(auth, cred);
+            throw e;
+          });
+        }
+        return Au.signInWithPopup(auth, prov).then(done);
+      },
+      signIn: function (email, pw) { return Au.signInWithEmailAndPassword(auth, email, pw); },
+      reset: function (email) { return Au.sendPasswordResetEmail(auth, email); },
+      signOut: function () { return Au.signOut(auth); }
+    };
+  }
+  So.link = function (e, p) { return B && B.link ? B.link(e, p) : Promise.reject(new Error('off')); };
+  So.signIn = function (e, p) { return B && B.signIn ? B.signIn(e, p) : Promise.reject(new Error('off')); };
+  So.google = function () { return B && B.google ? B.google() : Promise.reject(new Error('off')); };
+  So.resetPassword = function (e) { return B && B.reset ? B.reset(e) : Promise.reject(new Error('off')); };
+
+  So.init = async function () {
+    const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+    const cfg = window.FT_FIREBASE;
+    if (!inClaude && !(cfg && cfg.apiKey && cfg.projectId)) return;
+    So.state = 'loading'; FT.emit('social');
+    let seenIncoming = null;
+    FT.on('socialdata', function () {
       // nouvelles demandes d'amis : une notification
       const inc = So.incoming();
-      if (seenIncoming) inc.forEach(function (x) { if (seenIncoming.indexOf(x) < 0) FT.emit('friendreq', P[x]); });
-      if (So.loaded || seenIncoming) seenIncoming = inc;
+      if (seenIncoming) inc.forEach(function (x) { if (seenIncoming.indexOf(x) < 0 && So.players[x]) FT.emit('friendreq', So.players[x]); });
+      if (So.loaded) seenIncoming = inc;
       FT.emit('social');
-    }, function () { So.state = 'off'; clearTimeout(timer); FT.emit('social'); });
+    });
+    try {
+      if (inClaude) { So.kind = 'claude'; B = await claudeBackend(); }
+      else { So.kind = 'firebase'; B = await firebaseBackend(cfg); }
+    } catch (e) { B = null; }
+    if (!B) { So.state = 'off'; So.kind = ''; FT.emit('social'); return; }
+    So.state = 'on';
     FT.on('change', function () { push(false); });
     push(true);
+    FT.emit('social');
   };
 })(window.FT);

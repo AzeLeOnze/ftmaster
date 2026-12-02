@@ -4,6 +4,11 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.2', date: '2026-12-02', items: [
+      'Amis et classement partout : sur le site et dans FTMaster.exe aussi, plus seulement sur claude.ai. Ton profil est créé tout seul ; protège-le avec Google ou un e-mail pour le retrouver sur tous tes appareils.',
+      'Recherche d’amis par le début du nom, classement des 100 meilleurs dans chaque catégorie.',
+      'FTMaster pour Windows affiche ton activité dans ton statut Discord : pochette en cours, duel et score, étape du Grand Tour, quiz… avec le temps de jeu et un bouton « Jouer à FTMaster ». Désactivable dans Profil › Réglages.'
+    ] },
     { v: '0.2.1', date: '2026-12-02', items: [
       'FTMaster existe aussi pour Windows : un seul fichier FTMaster.exe, à télécharger depuis l’accueil ou le profil. Il ouvre le jeu dans sa propre fenêtre et marche hors ligne.'
     ] },
