@@ -1,6 +1,7 @@
 /* FTMaster — profil public, amis et classement.
  * Deux façons de partager les profils, avec les mêmes données :
- *   - Firebase (site GitHub, FTMaster.exe) : Firestore + connexion anonyme (et un e-mail pour garder son profil sur plusieurs appareils).
+ *   - Firebase (site GitHub, FTMaster.exe) : Firestore + compte Google ou e-mail. Sans compte, on voit le classement
+ *     mais on n'écrit rien dans Firebase (ni profil, ni compte anonyme).
  *     La configuration est dans js/firebase-config.js.
  *   - le stockage de l'artifact claude.ai (capacité « db ») quand le jeu tourne dans claude.ai.
  *   players/<id>  le profil public de chaque joueur (écrit par lui seul) : pseudo, avatar, vitrine, statistiques, amis
@@ -66,7 +67,7 @@
     const pr = G.profile(), xi = G.xpInfo(), st = G.stats();
     let tourW = 0; for (let n = 1; n <= 21; n++) tourW += G.tourWins(n) || 0;
     const d = {
-      v: 2, name: G.name(), nameLc: FT.norm(G.name()), av: pr.av, col: pr.col | 0, hasPhoto: !!pr.photo,
+      v: 3, name: G.name(), nameLc: FT.norm(G.name()), av: pr.av, col: pr.col | 0, hasPhoto: !!pr.photo,
       show: pr.show.map(function (id) { return { id: id, lv: G.lv(id), fin: G.bestFin(id) }; }),
       lv: xi.level, xp: G.raw().xp, title: G.title(),
       s: { score: G.prestige(), cards: G.distinct(), tour: G.tourBest(), tourW: tourW, duels: st.duelsW, deps: G.setsDone('dep'), pm: st.bestStreak, quiz: st.quizPerfect, quizBest: st.bestQuiz, ach: FT.ACH.filter(function (a) { return G.achDone(a.id); }).length },
@@ -87,6 +88,7 @@
       id: id, name: String(d.name || 'Voyageur').slice(0, 24), av: String(d.av || ''), col: n(d.col) % FT.AV_COLORS.length, hasPhoto: !!d.hasPhoto,
       show: show, lv: FT.clamp(n(d.lv) || 1, 1, 100), xp: n(d.xp), title: String(d.title || '').slice(0, 40),
       s: { score: n(s.score), cards: Math.min(n(s.cards), FT.N), tour: Math.min(n(s.tour), 21), tourW: n(s.tourW), duels: n(s.duels), deps: Math.min(n(s.deps), 106), pm: n(s.pm), quiz: n(s.quiz), quizBest: Math.min(n(s.quizBest), 10), ach: n(s.ach) },
+      v: n(d.v),
       friends: (Array.isArray(d.friends) ? d.friends : []).filter(function (x) { return typeof x === 'string'; }),
       declined: (Array.isArray(d.declined) ? d.declined : []).filter(function (x) { return typeof x === 'string'; }),
       t: n(d.t)
@@ -107,6 +109,7 @@
   So.incoming = function () { return Object.keys(So.listsMe).filter(function (id) { return id !== So.me && So.relation(id) === 'incoming'; }); };
   So.friends = function () { return Object.keys(So.listsMe).filter(function (id) { return id !== So.me && So.relation(id) === 'friend'; }); };
   So.sent = function () { const out = G.social().friends.filter(function (id) { return So.relation(id) === 'sent'; }); fetchPlayers(out); return out; };
+  So.canAct = function () { return So.canWrite && !!So.me; };
   So.request = function (id) { G.setFriend(id, true); push(true); FT.emit('social'); };
   So.accept = So.request;
   So.decline = function (id) { G.setFriend(id, false); push(true); FT.emit('social'); };   // refuser, annuler ou retirer
@@ -143,16 +146,17 @@
     boardBusy[cat] = true;
     B.board(cat).then(function (rows) {
       boardBusy[cat] = false;
-      So.boards[cat] = { at: Date.now(), ids: rows.map(function (r) { return keep(r.id, r.data) ? r.id : null; }).filter(Boolean) };
+      // les anciennes entrées (v < 3) viennent de profils anonymes : on ne les montre pas
+      So.boards[cat] = { at: Date.now(), ids: rows.map(function (r) { const p = keep(r.id, r.data); return p && (So.kind !== 'firebase' || p.v >= 3) ? r.id : null; }).filter(Boolean) };
       FT.emit('social');
-    }, function () { boardBusy[cat] = false; So.boards[cat] = { at: Date.now(), ids: [] }; FT.emit('social'); });
+    }, function () { boardBusy[cat] = false; So.boards[cat] = { at: Date.now() - 50000, ids: [] }; FT.emit('social'); });   // nouvel essai dans 10 s
   }
   // recherche d'un voyageur par le début de son nom
   So.search = function (q) {
     q = FT.norm(q);
     if (!B || !q) return Promise.resolve([]);
     return B.search(q).then(function (rows) {
-      return rows.map(function (r) { return keep(r.id, r.data); }).filter(function (p) { return p && p.id !== So.me; });
+      return rows.map(function (r) { return keep(r.id, r.data); }).filter(function (p) { return p && p.id !== So.me && (So.kind !== 'firebase' || p.v >= 3); });
     });
   };
 
@@ -176,7 +180,7 @@
   /* ---------- envoi de mon profil (seulement quand il change) ---------- */
   let lastPushed = '', pushTimer = 0, busy = false, again = false, lastPhoto = null;
   function push(now) {
-    if (So.state !== 'on' || !So.canWrite) return;
+    if (So.state !== 'on' || !So.canWrite || !So.me) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(doPush, now ? 50 : 5000);
   }
@@ -245,49 +249,110 @@
     const db = F.getFirestore(app);
     const players = F.collection(db, 'players');
     So.fb = { auth: auth, Au: Au };
-    let unsub = null;
-    const user = await new Promise(function (ok, ko) {
+    let unsub = null, pollTimer = 0;
+    // ancien profil anonyme (versions 0.2.2 et 0.2.3) : on efface son entrée et le compte anonyme lui-même
+    function purgeAnonymous(u) {
+      const del = function (ref) { return F.deleteDoc(ref).catch(function () {}); };
+      return del(F.doc(db, 'players', u.uid)).then(function () { return del(F.doc(db, 'photos', u.uid)); })
+        .then(function () { return u.delete(); })
+        .catch(function () { return Au.signOut(auth); });
+    }
+    const user = await new Promise(function (ok) {
       let first = true;
       Au.onAuthStateChanged(auth, function (u) {
-        if (u) {
-          So.account = { anonymous: u.isAnonymous, email: u.email || '' };
-          if (first) { first = false; ok(u); }
-          else if (u.uid !== So.me) start(u);   // connexion à un autre compte (e-mail) : on repart de ce profil
-          else FT.emit('social');
-        } else if (first) Au.signInAnonymously(auth).catch(ko);
+        if (u && u.isAnonymous) { G.setSocialLists([], []); purgeAnonymous(u); return; }   // la suite arrive avec u = null
+        So.account = u ? { anonymous: false, email: u.email || '' } : null;
+        if (first) { first = false; ok(u); return; }
+        if (!u) stop();
+        else if (u.uid !== So.me) start(u);   // connexion à un (autre) compte : on repart de ce profil
+        else FT.emit('social');
       });
     });
+    function stop() {
+      if (unsub) { unsub(); unsub = null; }
+      clearInterval(pollTimer);
+      So.me = null; So.account = null; So.players = {}; So.listsMe = {}; So.boards = {}; So.loaded = true; So.behind = false;
+      resetPushed();
+      FT.emit('social');
+    }
+    function applyListsMe(snap) {
+      const L = {};
+      snap.docs.forEach(function (doc) { if (keep(doc.id, doc.data())) L[doc.id] = true; });
+      So.listsMe = L;
+    }
+    // les joueurs qui m'ont mis dans leur liste : mes amis et les demandes reçues
+    function listsMeQuery(uid) { return F.query(players, F.where('friends', 'array-contains', uid), F.limit(500)); }
+    function listen(uid) {
+      if (So.me !== uid) return;
+      if (unsub) { unsub(); unsub = null; }
+      clearInterval(pollTimer);
+      let got = false;
+      unsub = F.onSnapshot(listsMeQuery(uid), function (snap) {
+        applyListsMe(snap);
+        if (!snap.metadata.fromCache) { got = true; clearInterval(pollTimer); So.loaded = true; So.slow = false; }
+        FT.emit('socialdata');
+      }, function () { got = true; clearInterval(pollTimer); So.loaded = true; FT.emit('social'); });
+      // juste après un changement de compte, Firestore peut laisser l'écoute en attente :
+      // on lit alors la liste directement, puis toutes les minutes, jusqu'à ce que l'écoute réponde
+      const poll = function () {
+        if (got || So.me !== uid) { clearInterval(pollTimer); return; }
+        Promise.race([F.getDocs(listsMeQuery(uid)), new Promise(function (ok, ko) { setTimeout(ko, 10000); })]).then(function (snap) {
+          if (got || So.me !== uid) return;
+          applyListsMe(snap); So.loaded = true; So.slow = false;
+          FT.emit('socialdata');
+        }, function () { /* réessai à la prochaine minute */ });
+      };
+      setTimeout(function () { if (!got && So.me === uid) { poll(); pollTimer = setInterval(poll, 60000); } }, 5000);
+    }
     function start(u) {
+      if (!u) { stop(); return; }
       So.me = u.uid; So.players = {}; So.listsMe = {}; So.boards = {}; So.loaded = false; So.canWrite = true; So.behind = false; So.force = false;
       resetPushed();
-      if (unsub) unsub();
-      const timer = setTimeout(function () { if (!So.loaded) { So.slow = true; FT.emit('social'); } }, 10000);
-      // les joueurs qui m'ont mis dans leur liste : mes amis et les demandes reçues
-      unsub = F.onSnapshot(F.query(players, F.where('friends', 'array-contains', u.uid), F.limit(500)), function (snap) {
-        const L = {};
-        snap.docs.forEach(function (doc) { if (keep(doc.id, doc.data())) L[doc.id] = true; });
-        So.listsMe = L;
-        if (!snap.metadata.fromCache) { So.loaded = true; So.slow = false; clearTimeout(timer); }
-        FT.emit('socialdata');
-      }, function () { So.loaded = true; clearTimeout(timer); FT.emit('social'); });
-      F.getDoc(F.doc(db, 'players', u.uid)).then(function (s) { if (s.exists()) keep(u.uid, s.data()); push(true); }, function () { push(true); });
+      if (unsub) { unsub(); unsub = null; }
+      // à l'instant d'un changement de compte, Firestore bascule ses connexions : une écoute créée tout de suite peut
+      // rester sans réponse. On attend un peu, et une veille relance l'écoute si rien n'arrive.
+      const uid = u.uid;
+      setTimeout(function () { listen(uid); }, 400);
+      setTimeout(function () { if (!So.loaded && So.me === uid) { So.slow = true; FT.emit('social'); } }, 15000);
+      F.getDoc(F.doc(db, 'players', u.uid)).then(function (s) {
+        if (s.exists()) { const p = keep(u.uid, s.data()); if (p) G.setSocialLists(p.friends, p.declined); }
+        else G.setSocialLists([], []);
+        FT.emit('social');
+        push(true);
+      }, function () { push(true); });
       FT.emit('social');
     }
     start(user);
     const rows = function (snap) { return snap.docs.map(function (d) { return { id: d.id, data: d.data() }; }); };
+    const timed = function (p, ms) { return Promise.race([p, new Promise(function (ok, ko) { setTimeout(function () { ko({ code: 'timeout' }); }, ms || 10000); })]); };
     return {
       savePlayer: function (d) { return F.setDoc(F.doc(db, 'players', So.me), d); },
       savePhoto: function (data) { const ref = F.doc(db, 'photos', So.me); return data ? F.setDoc(ref, { data: data }) : F.deleteDoc(ref); },
       getPhoto: function (pid) { return F.getDoc(F.doc(db, 'photos', pid)).then(function (s) { return s.exists() ? s.data().data : null; }); },
       getPlayer: function (pid) { return F.getDoc(F.doc(db, 'players', pid)).then(function (s) { return s.exists() ? s.data() : null; }); },
-      board: function (cat) { return F.getDocs(F.query(players, F.orderBy('rk.' + cat, 'desc'), F.limit(100))).then(rows); },
-      search: function (q) { return F.getDocs(F.query(players, F.where('nameLc', '>=', q), F.where('nameLc', '<=', q + ''), F.limit(20))).then(rows); },
+      board: function (cat) { return timed(F.getDocs(F.query(players, F.orderBy('rk.' + cat, 'desc'), F.limit(100)))).then(rows); },
+      search: function (q) { return timed(F.getDocs(F.query(players, F.where('nameLc', '>=', q), F.where('nameLc', '<=', q + ''), F.limit(20)))).then(rows); },
       // compte : garder ce profil sur un autre appareil (e-mail + mot de passe)
-      link: function (email, pw) { return Au.linkWithCredential(auth.currentUser, Au.EmailAuthProvider.credential(email, pw)).then(function (r) { So.account = { anonymous: false, email: r.user.email }; FT.emit('social'); }); },
+      link: function (email, pw) {
+        if (!auth.currentUser) return Au.createUserWithEmailAndPassword(auth, email, pw);
+        return Au.linkWithCredential(auth.currentUser, Au.EmailAuthProvider.credential(email, pw)).then(function (r) { So.account = { anonymous: false, email: r.user.email }; FT.emit('social'); }); },
       // compte Google (fenêtre de Google : sur le site seulement, pas dans l'exe)
       google: function () {
         const prov = new Au.GoogleAuthProvider(), u = auth.currentUser;
         const done = function (r) { So.account = { anonymous: false, email: r.user.email || '' }; FT.emit('social'); return r; };
+        if (inExe()) {
+          // dans FTMaster.exe : la connexion se fait dans le navigateur habituel, l'exe renvoie les jetons de Google
+          return exeGoogleTokens().then(function (t) {
+            const cred = Au.GoogleAuthProvider.credential(t.id, t.access || null);
+            if (u && u.isAnonymous) {
+              return Au.linkWithCredential(u, cred).then(done, function (e) {
+                if (e && e.code === 'auth/credential-already-in-use') return Au.signInWithCredential(auth, Au.GoogleAuthProvider.credentialFromError(e) || cred);
+                throw e;
+              });
+            }
+            return Au.signInWithCredential(auth, cred).then(done);
+          });
+        }
         if (u && u.isAnonymous) {
           return Au.linkWithPopup(u, prov).then(done, function (e) {
             // ce compte Google a déjà un profil FTMaster : on s'y connecte
@@ -305,6 +370,21 @@
   }
   So.link = function (e, p) { return B && B.link ? B.link(e, p) : Promise.reject(new Error('off')); };
   So.signIn = function (e, p) { return B && B.signIn ? B.signIn(e, p) : Promise.reject(new Error('off')); };
+  function inExe() { return location.hostname === 'jeu.ftmaster' && !!(window.chrome && window.chrome.webview); }
+  So.googleAvailable = function () { return !inExe() || !!(window.FT_EXE && window.FT_EXE.google); };
+  function exeGoogleTokens() {
+    return new Promise(function (ok, ko) {
+      const wv = window.chrome.webview;
+      const h = function (e) {
+        const m = typeof e.data === 'string' ? e.data : '';
+        if (m.indexOf('google\u001f') === 0) { wv.removeEventListener('message', h); const p = m.split('\u001f'); ok({ id: p[1], access: p[2] }); }
+        else if (m.indexOf('google-err\u001f') === 0) { wv.removeEventListener('message', h); const why = m.split('\u001f')[1] || ''; ko({ code: why === 'annulé' ? 'auth/popup-closed-by-user' : 'exe/google', message: why }); }
+      };
+      wv.addEventListener('message', h);
+      wv.postMessage('google-login');
+    });
+  }
+  So.signOut = function () { return B && B.signOut ? B.signOut() : Promise.reject(new Error('off')); };
   So.google = function () { return B && B.google ? B.google() : Promise.reject(new Error('off')); };
   So.resetPassword = function (e) { return B && B.reset ? B.reset(e) : Promise.reject(new Error('off')); };
 

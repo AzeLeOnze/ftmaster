@@ -1,5 +1,18 @@
 # FTMaster — journal des versions
 
+## 0.2.5 — 3 décembre 2026
+
+- FTMaster pour Linux : `FTMaster-linux.run` (script + archive : installe le jeu dans ~/.local/share/ftmaster, ajoute un raccourci au menu, sert le jeu en local sur http://localhost:47816 et l'ouvre dans une fenêtre d'application Chromium/Chrome/Brave/Edge, sinon dans le navigateur par défaut ; statut Discord relayé par le serveur local ; Python 3 requis). Bouton de téléchargement Windows / Linux dans le jeu.
+- Recadrage de la photo de profil avec aperçu (glisser, molette, curseur de zoom).
+- Les parties encore nommées « Voyageur » reçoivent un pseudo aléatoire.
+
+## 0.2.4 — 3 décembre 2026
+
+- Pseudo de départ au hasard, d'après le gentilé d'une commune : [Gentilé]00[5 chiffres] (ex. Rennais0061280), et icône de profil au hasard.
+- FTMaster.exe : connexion Google par le navigateur habituel (OAuth « application de bureau » avec retour sur 127.0.0.1).
+- Plus de profil anonyme : sans compte, rien n’est écrit dans Firebase (classement visible quand même) ; les anciens profils anonymes sont effacés à l’ouverture du jeu ; seuls les profils de comptes (v3) apparaissent au classement. Règles Firestore : lecture publique, écriture réservée aux vrais comptes.
+- Déconnexion (Profil › Amis) ; une fois déconnecté, le jeu ne recrée pas de profil anonyme tout seul : « J’ai déjà un compte », « Créer un compte » ou « Continuer sans compte ». Les listes d’amis suivent le compte connecté.
+
 ## 0.2.3 — 3 décembre 2026
 
 - Fenêtre de connexion facultative au premier lancement : « Continuer avec Google » (site), « Créer un compte avec un e-mail », « J’ai déjà un compte » ou « Plus tard, jouer sans compte ».

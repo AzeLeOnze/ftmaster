@@ -26,9 +26,28 @@
   FT.UNLOCK = { quiz: 2, tour: 3, market: 4, exp: 5 };
   FT.UNLOCK_NAMES = { quiz: 'Quiz & Plus ou Moins', tour: 'Le Grand Tour', market: 'Le Marché', exp: 'Les Escapades', expslot: 'Une escapade de plus' };
 
+  // pseudo de départ : [Gentilé]00[5 chiffres], d'après le gentilé d'une commune tirée au hasard (ex. Rennais0061280)
+  function gentSingular(g) {
+    g = String(g || '').replace(/\([^)]*\)/g, '').trim();
+    if (/(ais|ois|ez|aix)$/i.test(g)) return g;
+    const R = [[/oises$/, 'ois'], [/aises$/, 'ais'], [/iennes$/, 'ien'], [/éennes$/, 'éen'], [/ennes$/, 'en'], [/ines$/, 'in'], [/eaux$/, 'eau'], [/aux$/, 'al'], [/s$/, ''], [/x$/, '']];
+    for (let k = 0; k < R.length; k++) if (R[k][0].test(g)) return g.replace(R[k][0], R[k][1]);
+    return g;
+  }
+  FT.randomPseudo = function () {
+    const digits = String(Math.floor(Math.random() * 100000)).padStart(5, '0');
+    for (let t = 0; t < 400; t++) {
+      const c = FT.card(Math.floor(Math.random() * FT.N));
+      const g = gentSingular(c && c.gent);
+      if (/^[A-Za-zÀ-ÖØ-öø-ÿ]{4,17}$/.test(g)) return g.charAt(0).toUpperCase() + g.slice(1) + '00' + digits;
+    }
+    return 'Voyageur00' + digits;
+  };
+  const AV_DEFAULT = ['compass', 'wave', 'mountain', 'tower', 'crown', 'palm', 'star', 'heart', 'bike', 'flag', 'city', 'sparkle', 'rise', 'people', 'wand', 'trophy'];
   function fresh() {
+    const icons = FT.AV_ICONS || AV_DEFAULT;
     return {
-      v: 1, created: Date.now(), name: 'Voyageur', xp: 0, lvClaimed: 1, ecus: 500,
+      v: 1, created: Date.now(), name: FT.randomPseudo(), xp: 0, lvClaimed: 1, ecus: 500,
       inv: { decouverte: 3, villes: 1 }, anchor: Date.now(), secret: [],
       pity: { e: 0, l: 0, m: 0 }, own: {}, fresh: {}, deck: [], setDone: {}, mile: {},
       tour: { best: 0, wins: {} },
@@ -38,7 +57,7 @@
       ach: {}, market: { block: -1, offers: [] },
       exps: [], back: 'nuit',
       set: { sound: true, vol: 0.7, fast: false, calm: false, notif: false },
-      profile: { av: 'compass', col: 0, photo: '', show: [] },
+      profile: { av: icons[Math.floor(Math.random() * icons.length)], col: Math.floor(Math.random() * 10), photo: '', show: [] },
       social: { friends: [], declined: [] },
       seenVersion: ''
     };
@@ -62,6 +81,7 @@
     Object.keys(o.inv).forEach(function (t) { if (!FT.PACKS[t]) delete o.inv[t]; else o.inv[t] = FT.clamp(Math.floor(o.inv[t] || 0), 0, HARD_MAX); });
     o.secret = (o.secret || []).filter(function (t) { return t === 'villes' || t === 'tricolore'; });
     o.exps = (o.exps || []).filter(function (e) { return e && FT.album(e.dest) && FT.EXP_DUR[e.dur]; });
+    if (!o.name || o.name === 'Voyageur') o.name = FT.randomPseudo();   // ancien nom par défaut : un vrai pseudo
     o.profile.show = (o.profile.show || []).filter(function (id) { return o.own[id]; }).slice(0, 3);
     if (typeof o.profile.photo !== 'string' || o.profile.photo.indexOf('data:image/') !== 0) o.profile.photo = '';
     o.social.friends = (o.social.friends || []).filter(function (x) { return typeof x === 'string'; }).slice(0, 200);
@@ -87,6 +107,12 @@
   G.setPhoto = function (data) { st.profile.photo = data || ''; G.save(); changed(); };
   G.setShowcase = function (ids) { st.profile.show = ids.filter(function (id) { return st.own[id]; }).slice(0, 3); G.save(); changed(); };
   G.social = function () { return st.social; };
+  // listes d'amis du compte en ligne (le compte fait foi quand on s'y connecte)
+  G.setSocialLists = function (friends, declined) {
+    st.social.friends = (friends || []).filter(function (x) { return typeof x === 'string'; }).slice(0, 200);
+    st.social.declined = (declined || []).filter(function (x) { return typeof x === 'string'; }).slice(0, 400);
+    G.save();
+  };
   G.setFriend = function (id, on) {
     const S = st.social;
     S.friends = S.friends.filter(function (x) { return x !== id; });

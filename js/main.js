@@ -4,6 +4,17 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.5', date: '2026-12-03', items: [
+      'FTMaster pour Linux : un seul fichier FTMaster-linux.run, à télécharger depuis l’accueil ou le profil. Il ouvre le jeu dans sa propre fenêtre, s’ajoute au menu des applications et affiche aussi ton statut Discord.',
+      'Photo de profil : tu la recadres toi-même (glisser pour déplacer, zoom), avec un aperçu de ton avatar.',
+      'Les parties qui s’appelaient encore « Voyageur » reçoivent elles aussi un pseudo tiré d’un gentilé.'
+    ] },
+    { v: '0.2.4', date: '2026-12-03', items: [
+      'Chaque nouveau voyageur reçoit un pseudo tiré d’un gentilé au hasard (par exemple Rennais0061280) et une icône de profil au hasard. Tu peux toujours les changer dans ton profil.',
+      'FTMaster.exe : « Continuer avec Google » marche aussi dans l’exe. La connexion se fait dans ton navigateur habituel, puis tu reviens dans le jeu.',
+      'Sans compte, rien n’est enregistré en ligne : tu joues et tu regardes le classement, et tu y apparais (avec tes amis) dès que tu crées un compte Google ou e-mail. Les anciens profils anonymes s’effacent tout seuls.',
+      'Profil › Amis : bouton « Se déconnecter ». Quand tu te connectes à un compte, tes amis et tes demandes sont ceux de ce compte.'
+    ] },
     { v: '0.2.3', date: '2026-12-03', items: [
       'Au premier lancement, une fenêtre propose de te connecter (Google sur le site, e-mail partout) pour garder ton profil, tes amis et ton classement sur tous tes appareils. Ce n’est pas obligatoire : « Plus tard, jouer sans compte ».'
     ] },
@@ -57,7 +68,9 @@
     G.setSeenVersion(FT.VERSION);
     G.checkAch();
     setInterval(UI.tick, 1000);
-    if (FT.Social) FT.Social.init();   // amis et classement (seulement sur claude.ai)
+    if (FT.Social) FT.Social.init();
+    // application Linux : le serveur local s'arrête quand le jeu ne donne plus signe de vie
+    if (window.FT_APP) setInterval(function () { fetch('/ping', { cache: 'no-store' }).catch(function () {}); }, 30000);   // amis et classement (seulement sur claude.ai)
     window.__FT = FT;   // accès pour les tests dans la console
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
