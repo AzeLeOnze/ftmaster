@@ -1,5 +1,9 @@
 # FTMaster — journal des versions
 
+## 0.2.3 — 3 décembre 2026
+
+- Fenêtre de connexion facultative au premier lancement : « Continuer avec Google » (site), « Créer un compte avec un e-mail », « J’ai déjà un compte » ou « Plus tard, jouer sans compte ».
+
 ## 0.2.2 — 3 décembre 2026
 
 - Amis et classement sur le site GitHub et dans FTMaster.exe (Firebase : profil anonyme créé automatiquement, protection par Google ou e-mail pour le garder sur plusieurs appareils, recherche par nom, top 100 par catégorie). La version claude.ai garde son propre classement.

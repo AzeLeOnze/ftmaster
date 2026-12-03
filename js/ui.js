@@ -614,7 +614,7 @@
   function accountHTML() {
     if (So.kind !== 'firebase' || !So.account) return '';
     if (!So.account.anonymous) return '<section class="panel acct">' + FT.icon('lock') + '<div><b>Profil protégé</b><small>Connecté avec ' + esc(So.account.email) + '. Sur un autre appareil (site, FTMaster.exe, autre PC), choisis « J’ai déjà un compte » pour retrouver tes amis et ton classement.</small></div></section>';
-    return '<section class="panel acct">' + FT.icon('user') + '<div><b>Ton profil est lié à cet appareil</b><small>Ajoute un e-mail et un mot de passe pour le garder si tu changes de navigateur ou joues aussi sur le site et FTMaster.exe.</small></div><span class="pActs">' + (UI.inExe() ? '' : '<button class="btn sm" id="acGoogle">' + FT.icon('user') + ' Avec Google</button>') + '<button class="btn sm primary" id="acLink">Avec un e-mail</button><button class="btn sm ghost" id="acIn">J’ai déjà un compte</button></span></section>';
+    return '<section class="panel acct">' + FT.icon('user') + '<div><b>Ton profil est lié à cet appareil</b><small>Ajoute un e-mail et un mot de passe pour le garder si tu changes de navigateur ou joues aussi sur le site et FTMaster.exe.</small></div><span class="pActs">' + (UI.inExe() ? '' : '<button class="btn sm" id="acGoogle">' + googleMark() + ' Avec Google</button>') + '<button class="btn sm primary" id="acLink">Avec un e-mail</button><button class="btn sm ghost" id="acIn">J’ai déjà un compte</button></span></section>';
   }
   function friendsHTML() {
     let h = socialNote();
@@ -676,14 +676,7 @@
     const fo = $('#socForce', el); if (fo) fo.onclick = function () { UI.confirm('Remplacer ton profil en ligne ?', 'Ton classement et ta vitrine en ligne prendront les valeurs de cette partie.', 'Remplacer', function () { So.forcePush(); }); };
     const al = $('#acLink', el); if (al) al.onclick = function () { accountModal('link'); };
     const ai = $('#acIn', el); if (ai) ai.onclick = function () { accountModal('in'); };
-    const ag = $('#acGoogle', el); if (ag) ag.onclick = function () {
-      ag.disabled = true;
-      So.google().then(function () { S.good(); UI.toast('Profil protégé avec Google', 'check', '#3ee39a'); UI.refresh(); }, function (e) {
-        ag.disabled = false;
-        if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return;
-        UI.toast(e && e.code === 'auth/popup-blocked' ? 'La fenêtre de Google a été bloquée par le navigateur' : e && e.code === 'auth/unauthorized-domain' ? 'Ce site n’est pas autorisé dans Firebase (Domaines autorisés)' : 'La connexion Google n’a pas marché', 'close', '#ff4f6d');
-      });
-    };
+    const ag = $('#acGoogle', el); if (ag) ag.onclick = function () { googleSignIn(ag, function () { UI.refresh(); }); };
     $$('[data-player]', el).forEach(function (b) { b.onclick = function () { UI.showPlayer(b.dataset.player); }; });
     const inp = $('#plSearch', el);
     if (inp) {
@@ -730,14 +723,22 @@
     'auth/network-request-failed': 'Pas de connexion à Internet.',
     'auth/operation-not-allowed': 'Cette méthode de connexion n’est pas activée pour FTMaster.'
   };
-  function accountModal(mode) {
+  function googleSignIn(btn, then) {
+    btn.disabled = true;
+    So.google().then(function () { S.good(); UI.toast('Connecté avec Google', 'check', '#3ee39a'); if (then) then(); }, function (e) {
+      btn.disabled = false;
+      if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return;
+      UI.toast(e && e.code === 'auth/popup-blocked' ? 'La fenêtre de Google a été bloquée par le navigateur' : e && e.code === 'auth/unauthorized-domain' ? 'Ce site n’est pas autorisé dans Firebase (Domaines autorisés)' : 'La connexion Google n’a pas marché', 'close', '#ff4f6d');
+    });
+  }
+  function accountModal(mode, after) {
     const link = mode === 'link';
     UI.modal('<h2>' + (link ? 'Protéger mon profil' : 'J’ai déjà un compte') + '</h2>'
       + '<p class="muted sm">' + (link ? 'Ton profil, tes amis et ton classement seront rattachés à cette adresse. Tu pourras les retrouver sur tous tes appareils.' : 'Tu retrouves ton profil en ligne, tes amis et ton classement. Ta collection, elle, reste celle de cet appareil : pour la reprendre aussi, colle ton code de sauvegarde (Profil › Sauvegarde).') + '</p>'
       + '<form id="acForm"><label class="lbl" for="acMail">E-mail</label><input class="inp" id="acMail" type="email" autocomplete="email" required>'
       + '<label class="lbl" for="acPw">Mot de passe' + (link ? ' (6 caractères au moins)' : '') + '</label><input class="inp" id="acPw" type="password" autocomplete="' + (link ? 'new-password' : 'current-password') + '" minlength="6" required>'
       + '<p class="formErr" id="acErr" role="alert"></p>'
-      + '<div class="mBtns">' + (link ? '' : '<button type="button" class="btn ghost sm" id="acReset">Mot de passe oublié</button>') + '<button type="button" class="btn" data-close>Annuler</button><button class="btn primary" id="acOk">' + (link ? 'Protéger' : 'Se connecter') + '</button></div></form>', { cls: 'small' });
+      + '<div class="mBtns">' + (link ? '' : '<button type="button" class="btn ghost sm" id="acReset">Mot de passe oublié</button>') + '<button type="button" class="btn" data-close>Annuler</button><button class="btn primary" id="acOk">' + (link ? 'Protéger' : 'Se connecter') + '</button></div></form>', { cls: 'small', onClose: after || null });
     const err = $('#acErr'), ok = $('#acOk');
     const fail = function (e) { ok.disabled = false; err.textContent = AUTH_ERR[e && e.code] || 'Ça n’a pas marché. Réessaie.'; };
     $('#acForm').onsubmit = function (ev) {
@@ -905,6 +906,34 @@
   FT.on('ach', function (a) { UI.toast('Succès : ' + a.name + ' (+' + FT.ACH_REWARD.ecus + ' écus)', 'trophy', '#ffc845'); });
 
   /* ---------- bienvenue et notes ---------- */
+  // premier lancement : proposer un compte (facultatif), puis la bienvenue
+  UI.firstRun = function () {
+    const go = function () { UI.welcome(); };
+    if (window.claude || !window.FT_FIREBASE || G.settings().loginAsked) { go(); return; }
+    let tries = 0;
+    (function wait() {
+      if (So.state === 'on' && So.account) {
+        G.setSetting('loginAsked', true);
+        if (So.account.anonymous) loginModal(go); else go();
+      } else if (So.state === 'off' || ++tries > 25) go();   // pas de connexion : on n'attend pas
+      else setTimeout(wait, 200);
+    })();
+  };
+  function loginModal(then) {
+    UI.modal('<div class="welcome loginW"><div class="wLogo">' + FT.logo(72) + '</div><h1>Ton profil de voyageur</h1>'
+      + '<p class="muted">Connecte-toi pour garder ton profil, tes amis et ton classement sur tous tes appareils : le site, FTMaster.exe, un autre ordinateur…</p>'
+      + '<div class="loginBtns">' + (UI.inExe() ? '' : '<button class="btn big" id="lgGoogle">' + googleMark() + ' Continuer avec Google</button>')
+      + '<button class="btn big primary" id="lgNew">' + FT.icon('user') + ' Créer un compte avec un e-mail</button>'
+      + '<button class="btn" id="lgIn">J’ai déjà un compte</button></div>'
+      + '<button class="link lgLater" data-close>Plus tard, jouer sans compte</button>'
+      + '<p class="muted sm">Sans compte, ton profil reste lié à cet appareil. Tu pourras te connecter quand tu veux dans Profil › Amis.</p></div>', { cls: 'small', onClose: then });
+    const g = $('#lgGoogle'); if (g) g.onclick = function () { googleSignIn(g, function () { UI.closeModal(); }); };
+    $('#lgNew').onclick = function () { accountModal('link', then); };
+    $('#lgIn').onclick = function () { accountModal('in', then); };
+  }
+  function googleMark() {
+    return '<svg class="gMark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+  }
   UI.welcome = function () {
     UI.modal('<div class="welcome"><div class="wLogo">' + FT.logo(84) + '</div><h1>Bienvenue dans <span class="wm">FT<b>Master</b></span></h1>'
       + '<p>Chacune des <b>' + fmt(FT.N) + '</b> communes de France est une carte à collectionner, avec ses vraies données : habitants, altitude, superficie, gentilé…</p>'

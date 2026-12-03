@@ -4,6 +4,9 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.3', date: '2026-12-03', items: [
+      'Au premier lancement, une fenêtre propose de te connecter (Google sur le site, e-mail partout) pour garder ton profil, tes amis et ton classement sur tous tes appareils. Ce n’est pas obligatoire : « Plus tard, jouer sans compte ».'
+    ] },
     { v: '0.2.2', date: '2026-12-02', items: [
       'Amis et classement partout : sur le site et dans FTMaster.exe aussi, plus seulement sur claude.ai. Ton profil est créé tout seul ; protège-le avec Google ou un e-mail pour le retrouver sur tous tes appareils.',
       'Recherche d’amis par le début du nom, classement des 100 meilleurs dans chaque catégorie.',
@@ -49,7 +52,7 @@
     document.addEventListener('pointerdown', function once() { FT.Snd.unlock(); document.removeEventListener('pointerdown', once); }, { once: true });
     const h = location.hash.slice(1);
     UI.go(['home', 'col', 'play', 'tour', 'deck', 'exp', 'market', 'profile'].indexOf(h) >= 0 ? h : 'home');
-    if (G.isNewPlayer() && !G.seenVersion()) UI.welcome();
+    if (G.isNewPlayer() && !G.seenVersion()) setTimeout(UI.firstRun, 50);   // après le démarrage des amis (Social.init)
     else if (G.seenVersion() && G.seenVersion() !== FT.VERSION) setTimeout(UI.notes, 400);
     G.setSeenVersion(FT.VERSION);
     G.checkAch();
