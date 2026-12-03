@@ -168,7 +168,7 @@
   UI.inApp = function () { return UI.inExe() || !!window.FT_APP; };   // l'exe Windows ou l'application Linux
   function winBox() {
     if (UI.inApp()) return '';
-    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster sur ton ordinateur</b><small>Le jeu dans sa propre fenêtre, avec ton statut Discord. Un seul fichier, sans installation. Sous Linux : rends-le exécutable (clic droit › Propriétés, ou <code>chmod +x FTMaster-linux.run</code>) puis lance-le ; il faut Python 3.</small></div>'
+    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster sur ton ordinateur</b><small>Le jeu dans sa propre fenêtre, avec ton statut Discord. Un seul fichier, sans installation.</small></div>'
       + '<span class="dlBtns"><a class="btn primary" href="' + UI.WIN_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Windows</a>'
       + '<a class="btn" href="' + UI.LINUX_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Linux</a></span></section>';
   }
