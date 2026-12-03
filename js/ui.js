@@ -380,6 +380,8 @@
         + (own[0] > 1 && R.sell ? '<button class="btn ghost" id="cdSell">' + FT.icon('sell') + ' Vendre 1 doublon (+' + R.sell + ' écus)</button>' : '') + '</div>';
     }
     h += '<div class="cdLinks"><button class="btn ghost sm" id="cdMap">' + FT.icon('pin') + ' Voir sur ma carte</button><a class="btn ghost sm" href="' + c.wiki + '" target="_blank" rel="noopener">' + FT.icon('link') + ' Wikipédia</a></div>';
+    const cr = A.imageCredit(c.i);
+    if (cr) h += '<p class="credit muted sm">Photo : <a href="' + esc(cr.page) + '" target="_blank" rel="noopener">' + esc(cr.file) + '</a> (' + cr.site + ', auteur et licence sur sa page).</p>';
     if (c.r === 7) h += '<p class="memo">' + FT.icon('flag') + ' ' + esc(c.name) + ' a été détruit pendant la bataille de Verdun, en 1916, et n’a jamais été reconstruit. La commune existe toujours, avec un conseil municipal nommé, mais n’a plus aucun habitant.</p>';
     h += '</div></div>';
     UI.modal(h, { cls: 'wide cdBox', onClose: function () { header(); } });
@@ -779,6 +781,28 @@
       So.resetPassword(mail).then(function () { err.textContent = ''; UI.toast('E-mail envoyé pour choisir un nouveau mot de passe', 'check', '#3ee39a'); }, fail);
     };
   }
+  // la partie du compte vient d'être reprise : tout l'affichage suit
+  FT.on('saveloaded', function () {
+    document.body.classList.toggle('calm', !!G.settings().calm);
+    if ($('#ov').hidden) UI.refresh(); else header();
+  });
+  // deux parties différentes (compte / cet appareil) : le joueur choisit
+  FT.on('saveconflict', function (c) { UI.later(function () { showConflict(c); }); });
+  function showConflict(c) {
+    {
+      const card = function (title, icon, s, when) {
+        return '<div class="svCard">' + FT.icon(icon) + '<b>' + title + '</b><span class="svName">' + esc(s.name || '?') + '</span><small>Niveau ' + (s.lv || 1) + ' · ' + fmt(s.cards || 0) + ' communes · ' + fmt(s.packs || 0) + ' pochettes</small>' + (when ? '<small class="muted">' + when + '</small>' : '') + '</div>';
+      };
+      const when = c.cloudAt ? 'Enregistrée le ' + new Date(c.cloudAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      UI.modal('<h2>Deux parties différentes</h2><p class="muted">Ton compte a déjà une partie, et celle de cet appareil a avancé de son côté. Laquelle veux-tu garder ? L’autre sera remplacée.</p>'
+        + '<div class="svPick">' + card('Partie de ton compte', 'lock', c.cloud, when) + card('Partie de cet appareil', 'user', c.local, '') + '</div>'
+        + '<div class="mBtns"><button class="btn" id="svLocal">Garder celle de cet appareil</button><button class="btn primary" id="svCloud">Reprendre celle du compte</button></div>', { cls: 'small', onClose: function () {
+          if (So.conflict === c) setTimeout(function () { showConflict(c); }, 250);   // il faut choisir : la fenêtre revient
+        } });
+      $('#svCloud').onclick = function () { c.useCloud(); UI.closeModal(); UI.toast('Partie du compte reprise', 'check', '#3ee39a'); UI.refresh(); };
+      $('#svLocal').onclick = function () { c.useLocal(); UI.closeModal(); UI.toast('Ton compte garde maintenant la partie de cet appareil', 'check', '#3ee39a'); UI.refresh(); };
+    }
+  }
   FT.on('friendreq', function (pl) {
     UI.toast(pl.name + ' veut devenir ton ami', 'people', '#3ee39a', function () { UI.go('profile', { t: 'friends' }); });
     S.good();
@@ -788,7 +812,7 @@
   function avatarModal() {
     const pr = G.profile();
     UI.modal('<h2>Ta photo de profil</h2><div class="avPrev">' + FT.avatarHTML(pr, 96) + '<div><label class="btn primary sm">' + FT.icon('user') + ' Choisir une photo<input type="file" accept="image/*" id="phIn" hidden></label>'
-      + (pr.photo ? ' <button class="btn sm ghost" id="phDel">Retirer la photo</button>' : '') + '<p class="muted sm">Elle est recadrée en carré et réduite ; les autres joueurs la voient sur ton profil.</p></div></div>'
+      + (pr.photo ? ' <button class="btn sm" id="phCrop">' + FT.icon('search') + ' Recadrer</button> <button class="btn sm ghost" id="phDel">Retirer la photo</button>' : '') + '<p class="muted sm">Tu choisis la partie visible (glisser, zoom) avec un aperçu ; les autres joueurs la voient sur ton profil.</p></div></div>'
       + '<h3>Ou un emblème</h3><div class="avIcons">' + FT.AV_ICONS.map(function (k) { return '<button class="avOpt' + (!pr.photo && pr.av === k ? ' on' : '') + '" data-av="' + k + '" aria-label="' + k + '">' + FT.avatarHTML({ av: k, col: pr.col }, 48) + '</button>'; }).join('') + '</div>'
       + '<h3>Couleur</h3><div class="avCols">' + FT.AV_COLORS.map(function (c, k) { return '<button class="swatch' + (pr.col === k ? ' on' : '') + '" data-col="' + k + '" style="--ac:' + c + '" aria-label="Couleur ' + (k + 1) + '"></button>'; }).join('') + '</div>'
       + '<div class="mBtns"><button class="btn primary" data-close>Terminé</button></div>', { cls: 'small', onClose: function () { UI.refresh(); } });
@@ -796,6 +820,7 @@
     $$('[data-av]', m).forEach(function (b) { b.onclick = function () { G.setAvatar(b.dataset.av, G.profile().col); S.click(); avatarModal(); }; });
     $$('[data-col]', m).forEach(function (b) { b.onclick = function () { G.setAvatar(G.profile().av, +b.dataset.col); S.click(); avatarModal(); }; });
     const del = $('#phDel'); if (del) del.onclick = function () { G.setPhoto(''); avatarModal(); };
+    const rc = $('#phCrop'); if (rc) rc.onclick = function () { cropModal(null, pr.photoSrc || pr.photo); };
     $('#phIn').onchange = function () {
       const f = this.files && this.files[0];
       if (!f || !/^image\//.test(f.type)) { UI.toast('Choisis une image', 'close', '#ff4f6d'); return; }
@@ -803,16 +828,17 @@
     };
   }
   // recadrage : on fait glisser l'image et on zoome ; l'aperçu montre l'avatar tel qu'il sera
-  function cropModal(file) {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onerror = function () { URL.revokeObjectURL(url); UI.toast('Cette image ne peut pas être lue', 'close', '#ff4f6d'); };
+  function cropModal(file, srcURL) {
+    const own = !srcURL, url = srcURL || URL.createObjectURL(file), img = new Image();
+    const free = function () { if (own) URL.revokeObjectURL(url); };
+    img.onerror = function () { free(); UI.toast('Cette image ne peut pas être lue', 'close', '#ff4f6d'); };
     img.onload = function () {
       const W0 = img.naturalWidth, H0 = img.naturalHeight;
       UI.modal('<h2>Recadrer ta photo</h2><p class="muted sm">Fais glisser l’image et zoome pour choisir ce qui apparaît dans ton avatar.</p>'
         + '<div class="crop"><div class="cropBox" id="cropBox"><img id="cropImg" alt="" draggable="false"><span class="cropMask"></span></div>'
         + '<div class="cropSide"><b class="sm">Aperçu</b><div class="cropPrev"><canvas id="cpBig" width="168" height="168"></canvas><canvas id="cpSmall" width="84" height="84"></canvas></div></div></div>'
         + '<label class="rng">Zoom <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1"></label>'
-        + '<div class="mBtns"><button class="btn" id="cropBack">Retour</button><button class="btn primary" id="cropOk">Utiliser cette photo</button></div>', { cls: 'small cropM', onClose: function () { URL.revokeObjectURL(url); } });
+        + '<div class="mBtns"><button class="btn" id="cropBack">Retour</button><button class="btn primary" id="cropOk">Utiliser cette photo</button></div>', { cls: 'small cropM', onClose: free });
       const box = $('#cropBox'), im = $('#cropImg'), zoom = $('#cropZoom');
       im.src = url;
       const V = box.clientWidth || 280, base = Math.max(V / W0, V / H0);
@@ -838,7 +864,15 @@
         ctx.drawImage(img, -x / s, -y / s, V / s, V / s, 0, 0, S0, S0);
         let q = 0.85, d = c.toDataURL('image/jpeg', q);
         while (d.length > 30000 && q > 0.4) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
-        G.setPhoto(d); S.magic(); avatarModal();
+        // l'image d'origine, réduite à 720 px au plus, pour pouvoir recadrer plus tard sans perte
+        let src = srcURL || '';
+        if (own) {
+          const k = Math.min(1, 720 / Math.max(W0, H0)), o = document.createElement('canvas');
+          o.width = Math.max(1, Math.round(W0 * k)); o.height = Math.max(1, Math.round(H0 * k));
+          const oc = o.getContext('2d'); oc.fillStyle = '#141846'; oc.fillRect(0, 0, o.width, o.height); oc.drawImage(img, 0, 0, o.width, o.height);
+          src = o.toDataURL('image/jpeg', 0.82);
+        }
+        G.setPhoto(d, src); S.magic(); avatarModal();
       };
     };
     img.src = url;

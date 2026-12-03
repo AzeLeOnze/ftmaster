@@ -296,6 +296,32 @@
     return '';
   };
   // opt : { lv, fin, big, back, cls, nofx }
+  /* ---------- photos : l'image principale de la page Wikipédia de chaque commune ----------
+   * js/images.js (chargé après le démarrage, hors claude.ai) donne une ligne par commune : le chemin de la vignette sur
+   * upload.wikimedia.org. Sans image, hors ligne ou si elle ne charge pas, la carte garde son paysage dessiné. */
+  let IMG = null;
+  A.setImages = function (txt) { IMG = String(txt || '').split('\n'); };
+  A.hasImages = function () { return !!IMG; };
+  A.imageURL = function (i) {
+    const p = IMG && IMG[i] || '';
+    if (!p) return '';
+    return p.indexOf('fr:') === 0 ? 'https://upload.wikimedia.org/wikipedia/fr/thumb/' + p.slice(3) : 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + p;
+  };
+  // page de l'image (auteur et licence) pour les crédits
+  A.imageCredit = function (i) {
+    const p = IMG && IMG[i] || '';
+    if (!p) return null;
+    const fr = p.indexOf('fr:') === 0, parts = (fr ? p.slice(3) : p).split('/');
+    const file = parts[2] || '';
+    return { file: decodeURIComponent(file).replace(/_/g, ' '), page: fr ? 'https://fr.wikipedia.org/wiki/Fichier:' + file : 'https://commons.wikimedia.org/wiki/File:' + file, site: fr ? 'Wikipédia' : 'Wikimedia Commons' };
+  };
+  function photo(i) {
+    const u = A.imageURL(i);
+    return u ? '<img class="cPhoto" src="' + FT.esc(u) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
+  }
+  // une photo qui ne charge pas disparaît : le paysage dessiné dessous reste visible
+  document.addEventListener('error', function (e) { const t = e.target; if (t && t.classList && t.classList.contains('cPhoto')) t.remove(); }, true);
+
   A.card = function (id, opt) {
     opt = opt || {};
     const c = FT.card(id), R = FT.rar(c.r);
@@ -307,7 +333,7 @@
     return '<div class="card r' + c.r + ' f' + fin + (opt.cls ? ' ' + opt.cls : '') + '" data-id="' + c.id + '" style="--rc:' + R.color + '">'
       + '<div class="cIn">'
       + '<div class="cTop">' + gem(R.color) + '<b class="rn">' + R.name + '</b><span class="dep" title="' + FT.esc(c.depName) + '">' + c.depCode + '</span></div>'
-      + '<div class="cArt">' + A.scene(c.i) + A.miniMap(c.i) + tags + '</div>'
+      + '<div class="cArt">' + A.scene(c.i) + photo(c.i) + A.miniMap(c.i) + tags + '</div>'
       + '<div class="cName" style="--fs:' + nameSize(c.name) + 'cqw">' + FT.esc(c.name) + '</div>'
       + '<div class="cSub">' + FT.esc(c.depName) + (c.depName !== c.regName ? ' · ' + FT.esc(c.regName.replace("Collectivités d'outre-mer", 'Outre-mer')) : '') + '</div>'
       + '<div class="cStats">'
@@ -346,6 +372,6 @@
   // petite vignette (listes) : un médaillon avec le paysage
   A.thumb = function (id) {
     const c = FT.card(id);
-    return '<span class="thumb r' + c.r + '" style="--rc:' + FT.rar(c.r).color + '">' + A.scene(c.i) + '</span>';
+    return '<span class="thumb r' + c.r + '" style="--rc:' + FT.rar(c.r).color + '">' + A.scene(c.i) + photo(c.i) + '</span>';
   };
 })(window.FT);

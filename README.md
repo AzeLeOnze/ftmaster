@@ -1,6 +1,6 @@
 # FTMaster
 
-FrenchTownMaster, par Aze Le Onze : les 34 953 communes de France en cartes à collectionner. Version 0.2.5.
+FrenchTownMaster, par Aze Le Onze : les 34 953 communes de France en cartes à collectionner. Version 0.2.6.
 
 **Jouer : https://azeleonze.github.io/ftmaster/**
 

@@ -4,6 +4,12 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.6', date: '2026-12-03', items: [
+      'Ta partie est enregistrée dans ton compte : connecte-toi sur un autre appareil (site, Windows, Linux, téléphone) et tu retrouves ta collection, ton niveau, ton pseudo et ta photo. Si deux parties ont avancé chacune de leur côté, le jeu te demande laquelle garder.',
+      'Les cartes montrent maintenant la photo principale de la page Wikipédia de chaque commune (le paysage dessiné reste là quand il n’y a pas de photo ou hors ligne). Le nom de l’image et le lien vers son auteur et sa licence sont dans la fiche de la commune.',
+      'Photo de profil : bouton « Recadrer » pour ajuster ta photo actuelle à tout moment (glisser, zoom, aperçu de l’avatar). L’image d’origine est gardée pour recadrer sans perte.',
+      'Sur téléphone, les longs pseudos ne dépassent plus de l’écran.'
+    ] },
     { v: '0.2.5', date: '2026-12-03', items: [
       'FTMaster pour Linux : un seul fichier FTMaster-linux.run, à télécharger depuis l’accueil ou le profil. Il ouvre le jeu dans sa propre fenêtre, s’ajoute au menu des applications et affiche aussi ton statut Discord.',
       'Photo de profil : tu la recadres toi-même (glisser pour déplacer, zoom), avec un aperçu de ton avatar.',
@@ -69,6 +75,17 @@
     G.checkAch();
     setInterval(UI.tick, 1000);
     if (FT.Social) FT.Social.init();
+    // photos des communes (Wikipédia) : chargées après le démarrage, pas sur claude.ai (images extérieures bloquées)
+    if (!window.claude) {
+      const s = document.createElement('script');
+      s.src = 'js/images.js?v=' + FT.VERSION;
+      s.onload = function () {
+        if (!window.FTIMG) return;
+        FT.Art.setImages(window.FTIMG); window.FTIMG = null;
+        if ($('#ov').hidden && !UI.isModal()) UI.refresh();
+      };
+      document.head.appendChild(s);
+    }
     // application Linux : le serveur local s'arrête quand le jeu ne donne plus signe de vie
     if (window.FT_APP) setInterval(function () { fetch('/ping', { cache: 'no-store' }).catch(function () {}); }, 30000);   // amis et classement (seulement sur claude.ai)
     window.__FT = FT;   // accès pour les tests dans la console

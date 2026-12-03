@@ -1,5 +1,12 @@
 # FTMaster — journal des versions
 
+## 0.2.6 — 3 décembre 2026
+
+- Sauvegarde de la partie dans le compte (Firestore `saves/<uid>`, privé) : reprise automatique sur un autre appareil, choix entre les deux parties si elles ont avancé chacune de leur côté, envoi automatique après chaque progrès.
+- Photos des communes : image principale de leur page Wikipédia (récupérée par `tools/fetch-images.py`, fichier `js/images.js` chargé après le démarrage), crédit et lien vers la page de l'image dans la fiche ; repli sur le paysage dessiné.
+- Photo de profil : bouton « Recadrer » pour la photo actuelle ; l'image d'origine (720 px au plus) est gardée dans la partie pour recadrer sans perte.
+- Pseudo long : tient sur l'écran d'un téléphone.
+
 ## 0.2.5 — 3 décembre 2026
 
 - FTMaster pour Linux : `FTMaster-linux.run` (script + archive : installe le jeu dans ~/.local/share/ftmaster, ajoute un raccourci au menu, sert le jeu en local sur http://localhost:47816 et l'ouvre dans une fenêtre d'application Chromium/Chrome/Brave/Edge, sinon dans le navigateur par défaut ; statut Discord relayé par le serveur local ; Python 3 requis). Bouton de téléchargement Windows / Linux dans le jeu.

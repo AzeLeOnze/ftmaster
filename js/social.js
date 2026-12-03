@@ -181,6 +181,7 @@
   let lastPushed = '', pushTimer = 0, busy = false, again = false, lastPhoto = null;
   function push(now) {
     if (So.state !== 'on' || !So.canWrite || !So.me) return;
+    if (So.kind === 'firebase' && !So.synced) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(doPush, now ? 50 : 5000);
   }
@@ -190,7 +191,7 @@
     const photo = G.profile().photo;
     // le profil en ligne a plus d'expérience que cette partie (autre appareil, partie recommencée) : on ne l'écrase pas sans accord
     const remote = So.players[So.me];
-    if (remote && remote.xp > d.xp && !So.force) { if (!So.behind) { So.behind = true; FT.emit('social'); } return; }
+    if (So.kind !== 'firebase' && remote && remote.xp > d.xp && !So.force) { if (!So.behind) { So.behind = true; FT.emit('social'); } return; }
     So.behind = false;
     const tasks = [];
     if (key !== lastPushed) { d.t = Date.now(); tasks.push(function () { return B.savePlayer(d).then(function () { lastPushed = key; keep(So.me, d); }); }); }
@@ -209,6 +210,55 @@
   So.push = push;
   So.forcePush = function () { So.force = true; So.behind = false; push(true); };
   function resetPushed() { lastPushed = ''; lastPhoto = null; }
+
+  /* ---------- sauvegarde de la partie dans le compte (Firebase) ----------
+   * saves/<id> : { data: la partie (JSON), t: date d'envoi, sum: résumé (pseudo, niveau, communes) }, lisible par son seul propriétaire.
+   * À la connexion et à chaque retour dans le jeu : si le compte a une partie plus récente et que cet appareil n'a rien fait
+   * d'important depuis, on la reprend ; si les deux ont avancé, le joueur choisit ; sinon on envoie celle d'ici. */
+  let syncBusy = null, upTimer = 0;
+  So.synced = false; So.conflict = null;
+  function upload(uid) {
+    const data = G.cloudPayload();
+    if (data.length > 950000) { FT.emit('toast', { text: 'Ta partie est trop grosse pour être enregistrée dans ton compte.', icon: 'info', color: '#ff4f6d' }); return Promise.resolve(); }
+    const t = Date.now();
+    return B.putSave(uid, { data: data, t: t, sum: G.summary() }).then(function () { if (So.me === uid) G.markSynced(uid, t); });
+  }
+  So.syncSave = function () {
+    if (!B || !B.getSave || !So.me || So.conflict) return Promise.resolve();
+    if (syncBusy) return syncBusy;
+    const uid = So.me;
+    syncBusy = B.getSave(uid).then(function (c) {
+      if (So.me !== uid) return;
+      const L = G.cloudInfo();
+      if (!c || typeof c.data !== 'string') return upload(uid).then(function () { So.synced = true; });
+      if (L.uid === uid && c.t === L.at) { So.synced = true; return L.changed ? upload(uid) : null; }
+      if ((L.uid === uid && !L.changed) || L.isNew) {
+        G.adoptCloud(c.data, uid, c.t);
+        So.synced = true;
+        FT.emit('toast', { text: 'Partie de ton compte reprise : ' + (c.sum && c.sum.name || 'ton profil') + ', niveau ' + (c.sum && c.sum.lv || '?'), icon: 'check', color: '#3ee39a' });
+        return;
+      }
+      // les deux parties ont avancé chacune de leur côté : le joueur choisit
+      So.conflict = {
+        cloud: c.sum || {}, cloudAt: c.t, local: G.summary(),
+        useCloud: function () { So.conflict = null; G.adoptCloud(c.data, uid, c.t); So.synced = true; So.forcePush(); },
+        useLocal: function () { So.conflict = null; So.synced = true; upload(uid).then(function () { So.forcePush(); }); }
+      };
+      FT.emit('saveconflict', So.conflict);
+    }).catch(function () { /* hors ligne : on réessaiera au prochain retour dans le jeu */ }).then(function () { syncBusy = null; });
+    return syncBusy;
+  };
+  // envoi automatique (quelques secondes après un changement important, et en quittant le jeu)
+  function autoUpload(now) {
+    if (So.kind !== 'firebase' || !So.me || !So.synced || So.conflict || !G.cloudInfo().changed) return;
+    clearTimeout(upTimer);
+    const uid = So.me;
+    upTimer = setTimeout(function () { if (So.me === uid && So.synced && !So.conflict && G.cloudInfo().changed) upload(uid).catch(function () {}); }, now ? 0 : 8000);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) autoUpload(true);
+    else if (So.kind === 'firebase' && So.me && So.synced) So.syncSave();   // retour dans le jeu : une partie plus récente ailleurs ?
+  });
 
   /* ---------- backend : stockage de l'artifact claude.ai ---------- */
   async function claudeBackend() {
@@ -314,21 +364,26 @@
       const uid = u.uid;
       setTimeout(function () { listen(uid); }, 400);
       setTimeout(function () { if (!So.loaded && So.me === uid) { So.slow = true; FT.emit('social'); } }, 15000);
-      F.getDoc(F.doc(db, 'players', u.uid)).then(function (s) {
-        if (s.exists()) { const p = keep(u.uid, s.data()); if (p) G.setSocialLists(p.friends, p.declined); }
-        else G.setSocialLists([], []);
-        FT.emit('social');
-        push(true);
-      }, function () { push(true); });
+      So.synced = false;
+      F.getDoc(F.doc(db, 'players', uid)).then(function (s) { return s.exists() ? keep(uid, s.data()) : null; }, function () { return null; }).then(function (p) {
+        return So.syncSave('start').then(function () {
+          if (So.me !== uid) return;
+          G.setSocialLists(p ? p.friends : [], p ? p.declined : []);   // les amis viennent du profil en ligne
+          FT.emit('social');
+          push(true);
+        });
+      });
       FT.emit('social');
     }
-    start(user);
     const rows = function (snap) { return snap.docs.map(function (d) { return { id: d.id, data: d.data() }; }); };
     const timed = function (p, ms) { return Promise.race([p, new Promise(function (ok, ko) { setTimeout(function () { ko({ code: 'timeout' }); }, ms || 10000); })]); };
     return {
       savePlayer: function (d) { return F.setDoc(F.doc(db, 'players', So.me), d); },
       savePhoto: function (data) { const ref = F.doc(db, 'photos', So.me); return data ? F.setDoc(ref, { data: data }) : F.deleteDoc(ref); },
       getPhoto: function (pid) { return F.getDoc(F.doc(db, 'photos', pid)).then(function (s) { return s.exists() ? s.data().data : null; }); },
+      begin: function () { start(user); },   // après l'installation du backend (la synchronisation en a besoin)
+      getSave: function (uid) { return F.getDoc(F.doc(db, 'saves', uid)).then(function (s) { return s.exists() ? s.data() : null; }); },
+      putSave: function (uid, d) { return F.setDoc(F.doc(db, 'saves', uid), d); },
       getPlayer: function (pid) { return F.getDoc(F.doc(db, 'players', pid)).then(function (s) { return s.exists() ? s.data() : null; }); },
       board: function (cat) { return timed(F.getDocs(F.query(players, F.orderBy('rk.' + cat, 'desc'), F.limit(100)))).then(rows); },
       search: function (q) { return timed(F.getDocs(F.query(players, F.where('nameLc', '>=', q), F.where('nameLc', '<=', q + ''), F.limit(20)))).then(rows); },
@@ -407,7 +462,8 @@
     } catch (e) { B = null; }
     if (!B) { So.state = 'off'; So.kind = ''; FT.emit('social'); return; }
     So.state = 'on';
-    FT.on('change', function () { push(false); });
+    if (B.begin) B.begin();
+    FT.on('change', function () { push(false); autoUpload(false); });
     push(true);
     FT.emit('social');
   };

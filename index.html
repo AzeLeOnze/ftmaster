@@ -744,6 +744,18 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 .rkN.m3{color:#f0a56b}
 .rkGap{text-align:center;color:var(--tx3)}
 .meTag{font-weight:500;font-size:13px}
+.cPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#0d0f30}
+.thumb{position:relative}
+.credit{margin-top:10px;overflow-wrap:anywhere}
+.profHead h1{font-size:clamp(20px,6.2vw,32px);flex-wrap:wrap;min-width:0}
+#pName{overflow-wrap:anywhere;min-width:0}
+@media (max-width:520px){.profHead{gap:14px;padding:14px}.profHead .avatar{width:64px!important;height:64px!important}.profHead h1{font-size:clamp(15px,4.4vw,24px)}.avLv{min-width:28px;height:28px;font-size:13px;right:-6px;bottom:-6px}}
+.svPick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.svCard{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line2)}
+.svCard>.ic{width:22px;height:22px;color:var(--cyan)}
+.svCard b{font-family:var(--disp);font-size:14px}
+.svName{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.svCard small{font-size:13px;color:var(--tx2)}
 .crop{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;justify-content:center;margin:14px 0 6px}
 .cropBox{position:relative;width:min(280px,70vw);aspect-ratio:1;overflow:hidden;border-radius:16px;background:#0b0d2b;touch-action:none;cursor:grab;flex:none}
 .cropBox.grab{cursor:grabbing}
@@ -808,19 +820,19 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 <div id="toasts" aria-live="polite"></div>
 <canvas id="fxc"></canvas>
 
-<script src="js/data.js?v=0.2.5"></script>
-<script src="js/core.js?v=0.2.5"></script>
-<script src="js/catalog.js?v=0.2.5"></script>
-<script src="js/art.js?v=0.2.5"></script>
-<script src="js/state.js?v=0.2.5"></script>
-<script src="js/fx.js?v=0.2.5"></script>
-<script src="js/duel.js?v=0.2.5"></script>
-<script src="js/quiz.js?v=0.2.5"></script>
-<script src="js/map.js?v=0.2.5"></script>
-<script src="js/firebase-config.js?v=0.2.5"></script>
-<script src="js/social.js?v=0.2.5"></script>
-<script src="js/ui.js?v=0.2.5"></script>
-<script src="js/main.js?v=0.2.5"></script>
+<script src="js/data.js?v=0.2.6"></script>
+<script src="js/core.js?v=0.2.6"></script>
+<script src="js/catalog.js?v=0.2.6"></script>
+<script src="js/art.js?v=0.2.6"></script>
+<script src="js/state.js?v=0.2.6"></script>
+<script src="js/fx.js?v=0.2.6"></script>
+<script src="js/duel.js?v=0.2.6"></script>
+<script src="js/quiz.js?v=0.2.6"></script>
+<script src="js/map.js?v=0.2.6"></script>
+<script src="js/firebase-config.js?v=0.2.6"></script>
+<script src="js/social.js?v=0.2.6"></script>
+<script src="js/ui.js?v=0.2.6"></script>
+<script src="js/main.js?v=0.2.6"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 </script></body>

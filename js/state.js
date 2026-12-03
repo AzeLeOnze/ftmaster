@@ -57,9 +57,10 @@
       ach: {}, market: { block: -1, offers: [] },
       exps: [], back: 'nuit',
       set: { sound: true, vol: 0.7, fast: false, calm: false, notif: false },
-      profile: { av: icons[Math.floor(Math.random() * icons.length)], col: Math.floor(Math.random() * 10), photo: '', show: [] },
+      profile: { av: icons[Math.floor(Math.random() * icons.length)], col: Math.floor(Math.random() * 10), photo: '', photoSrc: '', show: [] },
       social: { friends: [], declined: [] },
-      seenVersion: ''
+      seenVersion: '',
+      cloud: { uid: '', at: 0, sig: '' }   // dernière synchronisation avec la sauvegarde du compte (propre à l'appareil)
     };
   }
   function clean(s) {
@@ -84,6 +85,7 @@
     if (!o.name || o.name === 'Voyageur') o.name = FT.randomPseudo();   // ancien nom par défaut : un vrai pseudo
     o.profile.show = (o.profile.show || []).filter(function (id) { return o.own[id]; }).slice(0, 3);
     if (typeof o.profile.photo !== 'string' || o.profile.photo.indexOf('data:image/') !== 0) o.profile.photo = '';
+    if (typeof o.profile.photoSrc !== 'string' || o.profile.photoSrc.indexOf('data:image/') !== 0 || !o.profile.photo) o.profile.photoSrc = '';
     o.social.friends = (o.social.friends || []).filter(function (x) { return typeof x === 'string'; }).slice(0, 200);
     o.social.declined = (o.social.declined || []).filter(function (x) { return typeof x === 'string'; }).slice(0, 400);
     return o;
@@ -96,6 +98,28 @@
     FT.Snd.setVol(st.set.vol);
   };
   G.save = function () { FT.store.set(KEY, st); };
+
+  /* ---------- sauvegarde dans le compte ---------- */
+  // « signature » de la progression : si elle n'a pas bougé depuis la dernière synchronisation, rien d'important n'a changé ici
+  function progressSig(s) {
+    return [s.xp, s.stats.cards, s.stats.packs, s.stats.ecusEarned, Object.keys(s.own).length, s.name, (s.profile.photo || '').length, s.profile.av, s.profile.col, (s.profile.show || []).join(',')].join('|');
+  }
+  G.cloudInfo = function () { return { uid: st.cloud.uid, at: st.cloud.at, changed: progressSig(st) !== st.cloud.sig, isNew: st.stats.packs === 0 && st.xp < 100 }; };
+  G.cloudPayload = function () { const o = Object.assign({}, st); delete o.cloud; return JSON.stringify(o); };
+  G.summary = function () { return { name: st.name, lv: G.levelOf(st.xp).level, cards: Object.keys(st.own).length, packs: st.stats.packs }; };
+  G.markSynced = function (uid, at) { st.cloud = { uid: uid, at: at, sig: progressSig(st) }; G.save(); };
+  G.adoptCloud = function (json, uid, at) {
+    let o = null;
+    try { o = clean(JSON.parse(json)); } catch (e) { o = null; }
+    if (!o) return false;
+    st = o; regen();
+    st.cloud = { uid: uid, at: at, sig: progressSig(st) };
+    G.save();
+    FT.Snd.on = !!st.set.sound; FT.Snd.setVol(st.set.vol);
+    FT.emit('saveloaded');
+    changed();
+    return true;
+  };
   G.raw = function () { return st; };
   G.isNewPlayer = function () { return st.stats.packs === 0; };
   G.name = function () { return st.name; };
@@ -103,8 +127,9 @@
   G.settings = function () { return st.set; };
   /* ---------- profil public : photo, vitrine, amis ---------- */
   G.profile = function () { return st.profile; };
-  G.setAvatar = function (av, col) { st.profile.av = av; st.profile.col = col; st.profile.photo = ''; G.save(); changed(); };
-  G.setPhoto = function (data) { st.profile.photo = data || ''; G.save(); changed(); };
+  G.setAvatar = function (av, col) { st.profile.av = av; st.profile.col = col; st.profile.photo = ''; st.profile.photoSrc = ''; G.save(); changed(); };
+  // photo : l'avatar recadré (160 px, partagé) et l'image d'origine réduite (gardée pour recadrer à nouveau)
+  G.setPhoto = function (data, src) { st.profile.photo = data || ''; st.profile.photoSrc = data ? (src || st.profile.photoSrc || '') : ''; G.save(); changed(); };
   G.setShowcase = function (ids) { st.profile.show = ids.filter(function (id) { return st.own[id]; }).slice(0, 3); G.save(); changed(); };
   G.social = function () { return st.social; };
   // listes d'amis du compte en ligne (le compte fait foi quand on s'y connecte)
@@ -140,10 +165,11 @@
       if (code.indexOf('FTM1:') !== 0) return false;
       const s = clean(JSON.parse(decodeURIComponent(escape(atob(code.slice(5))))));
       if (!s) return false;
-      st = s; G.save(); return true;
+      const c = st.cloud;
+      st = s; st.cloud = { uid: c.uid, at: c.at, sig: 'import' }; G.save(); return true;
     } catch (e) { return false; }
   };
-  G.reset = function () { FT.store.del(KEY); st = fresh(); G.save(); };
+  G.reset = function () { const c = st && st.cloud; FT.store.del(KEY); st = fresh(); if (c) st.cloud = { uid: c.uid, at: c.at, sig: 'reset' }; G.save(); };
 
   /* ---------- notifications ---------- */
   function toast(text, icon, color) { FT.emit('toast', { text: text, icon: icon || 'sparkle', color: color }); }
