@@ -132,12 +132,16 @@
       + '<h1>Pochettes Découverte</h1>'
       + '<p class="muted">Une pochette de 5 cartes arrive gratuitement toutes les 10 minutes, jusqu’à ' + max + ' en réserve. Plus une commune est peuplée, plus sa carte est rare.</p>'
       + '<div class="timer"><span class="tring" id="hRing" style="--p:' + G.cycle().toFixed(3) + '"></span><span id="hTimer">' + (ms ? 'Prochaine pochette dans <b>' + FT.dur(ms) + '</b>' : '<b>Réserve pleine</b> : ouvre-les vite !') + '</span></div>'
-      + '<div class="heroBtns"><button class="btn primary big" id="hOpen"' + (n ? '' : ' disabled') + '>' + FT.icon('pack') + ' Ouvrir une pochette</button></div>'
+      + '<div class="heroBtns"><button class="btn primary big" id="hOpen"' + (n ? '' : ' disabled') + '>' + FT.icon('pack') + ' Ouvrir une pochette</button>'
+      + (n >= 2 ? '<button class="btn big" data-many="decouverte" data-n="' + Math.min(n, 5) + '">×' + Math.min(n, 5) + '</button>' : '')
+      + (n > 5 ? '<button class="btn big" data-many="decouverte" data-n="' + Math.min(n, 10) + '">×' + Math.min(n, 10) + '</button>' : '') + '</div>'
       + '<div class="pity">' + FT.icon('star') + ' Garanties : Épique d’ici <b>' + pity.e + '</b> pochettes · Légendaire <b>' + pity.l + '</b> · Mythique <b>' + pity.m + '</b></div>'
       + '</div></section>';
     if (others.length) {
       h += '<section><h2 class="sec">Tes autres pochettes</h2><div class="packRow">' + others.map(function (t) {
-        return '<button class="packItem" data-open="' + t + '">' + FT.FX.packArt(t, 'small') + '<span class="pkCnt">×' + G.inv(t) + '</span><span class="pkOpen">Ouvrir</span></button>';
+        const k = G.inv(t);
+        return '<div class="packCol"><button class="packItem" data-open="' + t + '">' + FT.FX.packArt(t, 'small') + '<span class="pkCnt">×' + k + '</span><span class="pkOpen">Ouvrir</span></button>'
+          + (k >= 2 ? '<button class="btn sm manyB" data-many="' + t + '" data-n="' + Math.min(k, 10) + '">Ouvrir ×' + Math.min(k, 10) + '</button>' : '') + '</div>';
       }).join('') + '</div></section>';
     }
     h += '<section class="grid2">';
@@ -210,6 +214,7 @@
     const hp = $('.heroPack .pack', el);
     if (hp) hp.onclick = function () { if (G.inv('decouverte')) FT.FX.openPack('decouverte'); };
     $$('[data-open]', el).forEach(function (b) { b.onclick = function () { FT.FX.openPack(b.dataset.open); }; });
+    $$('[data-many]', el).forEach(function (b) { b.onclick = function () { FT.FX.openMany(b.dataset.many, +b.dataset.n); }; });
     const d = $('#hDaily');
     if (d) d.onclick = function () {
       const r = G.claimDaily();
@@ -222,7 +227,45 @@
   };
 
   /* ---------- collection ---------- */
-  const COL_TABS = [['reg', 'Régions', 'map'], ['spec', 'Collections spéciales', 'star'], ['map', 'Ma carte', 'pin'], ['search', 'Rechercher', 'search']];
+  const COL_TABS = [['reg', 'Régions', 'map'], ['spec', 'Collections spéciales', 'star'], ['map', 'Ma carte', 'pin'], ['search', 'Rechercher', 'search'], ['mine', 'Mes cartes', 'cards']];
+  // « Mes cartes » : les cartes possédées, triées et filtrées
+  const MINE_SORTS = [['rar', 'Rareté'], ['pop', 'Habitants'], ['name', 'Nom'], ['lv', 'Niveau'], ['dup', 'Exemplaires'], ['dep', 'Département'], ['alt', 'Altitude'], ['surf', 'Superficie']];
+  function mineList(p) {
+    const sort = p.s || 'rar', r = p.r == null || p.r === '' ? 'all' : String(p.r), x = p.x || '', q = FT.norm(p.q || '');
+    let ids = G.ownedIds().map(function (id) { return FT.idx(id); });
+    if (r !== 'all') ids = ids.filter(function (i) { return String(FT.RAR[i]) === r; });
+    if (x === 'dup') ids = ids.filter(function (i) { return G.count(FT.codeOf(i)) > 1; });
+    if (x === 'fin') ids = ids.filter(function (i) { return G.bestFin(FT.codeOf(i)) > 0; });
+    if (x === 'new') ids = ids.filter(function (i) { return G.isFresh(FT.codeOf(i)); });
+    if (q) ids = ids.filter(function (i) { return FT.normName(i).indexOf(q) >= 0; });
+    const by = {
+      rar: function (a, b) { return (FT.RAR[b] === 7 ? -1 : FT.RAR[b]) - (FT.RAR[a] === 7 ? -1 : FT.RAR[a]) || a - b; },
+      pop: function (a, b) { return FT.POP[b] - FT.POP[a]; },
+      name: function (a, b) { return FT.nameOf(a).localeCompare(FT.nameOf(b), 'fr'); },
+      lv: function (a, b) { return G.lv(FT.codeOf(b)) - G.lv(FT.codeOf(a)) || a - b; },
+      dup: function (a, b) { return G.count(FT.codeOf(b)) - G.count(FT.codeOf(a)) || a - b; },
+      dep: function (a, b) { return FT.card(a).depCode.localeCompare(FT.card(b).depCode) || a - b; },
+      alt: function (a, b) { return FT.CRIT[3].val(b) - FT.CRIT[3].val(a); },
+      surf: function (a, b) { return FT.SURF[b] - FT.SURF[a]; }
+    };
+    return ids.sort(by[sort] || by.rar);
+  }
+  function mineHTML(p) {
+    const sort = p.s || 'rar', r = p.r == null || p.r === '' ? 'all' : String(p.r), x = p.x || '';
+    const opt = function (k, v) { return Object.assign({ tab: 'mine' }, p, { [k]: v }); };
+    const list = mineList(p);
+    let h = '<div class="mineBar"><div class="search">' + FT.icon('search') + '<input id="mq" type="search" placeholder="Chercher dans mes cartes" autocomplete="off" value="' + esc(p.q || '') + '"></div>'
+      + '<label class="selL">Trier par <select id="msort">' + MINE_SORTS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === sort ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label></div>';
+    h += '<div class="filters"><div class="seg wrap"><button class="' + (r === 'all' ? 'on' : '') + '"' + goP('col', opt('r', '')) + '>Toutes</button>' + [6, 5, 4, 3, 2, 1, 0, 7].map(function (k) {
+      const R = FT.rar(k), n = G.ownedOfRarity ? G.ownedOfRarity(k) : 0;
+      return n ? '<button class="' + (r === String(k) ? 'on' : '') + '" style="--rc:' + R.color + '"' + goP('col', opt('r', String(k))) + '><i class="rDot"></i>' + R.name + ' <small>' + fmt(n) + '</small></button>' : '';
+    }).join('') + '</div>'
+      + '<div class="seg">' + [['', 'Toutes'], ['dup', 'Doublons'], ['fin', 'Finitions'], ['new', 'Nouvelles']].map(function (f) { return '<button class="' + (x === f[0] ? 'on' : '') + '"' + goP('col', opt('x', f[0])) + '>' + f[1] + '</button>'; }).join('') + '</div></div>';
+    h += '<p class="muted sm" id="mcount">' + fmt(list.length) + ' carte' + (list.length > 1 ? 's' : '') + '</p><div class="cardGrid" id="mgrid">' + list.slice(0, PAGE).map(gridItem).join('') + '</div>'
+      + '<div class="more"' + (list.length > PAGE ? '' : ' hidden') + '><button class="btn" id="mmore">Afficher plus</button></div>'
+      + (G.distinct() ? '' : '<p class="muted">Tu n’as pas encore de cartes : ouvre une pochette !</p>');
+    return h;
+  }
   VIEWS.col = function (p) {
     const tab = p.tab || 'reg';
     let h = '<div class="pageHead"><h1>Ma collection</h1><p class="muted">' + fmt(G.distinct()) + ' communes sur ' + fmt(FT.RANKED_N) + ' · ' + fmt(FT.ALBUMS.length) + ' régions · ' + FT.SPECIALS.length + ' collections spéciales'
@@ -241,6 +284,8 @@
     } else if (tab === 'map') {
       h += '<div class="panel mapPanel"><div class="mapBar"><label class="tgl"><input type="checkbox" id="mapOnly"> Seulement mes communes</label><div class="mapLeg">' + [0, 1, 2, 3, 4, 5, 6].map(function (r) { return '<span style="--rc:' + FT.rar(r).color + '"><i></i>' + FT.rar(r).name + '</span>'; }).join('') + '</div></div>'
         + '<div class="mapBox" id="mapBox"></div><p class="muted sm">Glisse pour te déplacer, molette ou pincement pour zoomer, touche un point pour voir la commune. L’outre-mer est dans les encarts.</p></div>';
+    } else if (tab === 'mine') {
+      h += mineHTML(p);
     } else {
       h += '<div class="panel"><div class="search"><span>' + FT.icon('search') + '</span><input id="sq" type="search" placeholder="Nom d’une commune (ex. : Rochefourchat, Y, Saint-Tropez…)" autocomplete="off" value="' + esc(p.q || '') + '"></div><div id="sres" class="sres"></div></div>';
     }
@@ -253,6 +298,23 @@
       FT.MapView.mount($('#mapBox'), { highlight: p.focus != null ? FT.idx(p.focus) : null });
       if (p.focus) FT.MapView.focus(p.focus);
       $('#mapOnly').onchange = function () { FT.MapView.setOnly(this.checked); };
+    }
+    if (p.tab === 'mine') {
+      let shown = PAGE, list = mineList(p), timer = 0;
+      const grid = $('#mgrid'), more = $('#mmore');
+      const paint = function () {
+        grid.innerHTML = list.slice(0, shown).map(gridItem).join('');
+        bindCards(grid);
+        $('#mcount').textContent = fmt(list.length) + ' carte' + (list.length > 1 ? 's' : '');
+        more.parentNode.hidden = list.length <= shown;
+      };
+      more.onclick = function () { shown += PAGE; paint(); };
+      $('#msort').onchange = function () { UI.go('col', Object.assign({}, p, { tab: 'mine', s: this.value })); };
+      const mq = $('#mq');
+      mq.oninput = function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { p.q = mq.value; cur.p.q = mq.value; list = mineList(p); shown = PAGE; paint(); }, 200);
+      };
     }
     if (p.tab === 'search') {
       const inp = $('#sq');
@@ -478,10 +540,14 @@
   /* ---------- la délégation ---------- */
   VIEWS.deck = function (p) {
     const deck = G.deck(), sort = p.s || 'str';
-    let h = '<div class="pageHead"><button class="back"' + goP('play', {}) + '>' + FT.icon('back') + ' Jouer</button><h1>' + FT.icon('deck') + ' Ma délégation</h1><p class="muted">5 communes envoyées en duel. À chaque manche, une épreuve compare leurs vraies données, notées de 0 à 100 selon leur rang parmi toutes les communes de France, plus un bonus de rareté (+0 à +12), de niveau (+3 par niveau) et de finition (+2 à +7).</p></div>';
+    let h = '<div class="pageHead"><button class="back"' + goP('play', {}) + '>' + FT.icon('back') + ' Jouer</button><h1>' + FT.icon('deck') + ' Ma délégation</h1><p class="muted">5 communes envoyées en duel. Fais-les rayonner sous chaque carte pour gagner +3 de puissance par niveau. À chaque manche, une épreuve compare leurs vraies données, notées de 0 à 100 selon leur rang parmi toutes les communes de France, plus un bonus de rareté (+0 à +12), de niveau (+3 par niveau) et de finition (+2 à +7).</p></div>';
     h += '<div class="deckSlots">' + [0, 1, 2, 3, 4].map(function (k) {
       const id = deck[k];
-      return id ? '<button class="slot" data-rm="' + id + '">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id), nofx: true }) + '<span class="rm">' + FT.icon('close') + '</span></button>' : '<div class="slot empty"><span>' + (k + 1) + '</span></div>';
+      if (!id) return '<div class="slotCol"><div class="slot empty"><span>' + (k + 1) + '</span></div></div>';
+      // la carte (ouvre sa fiche), le bouton pour la retirer et, dessous, le rayonnement
+      const fc = G.fuseCost(id), can = G.canFuse(id);
+      const fuse = fc ? '<button class="btn sm fuseB' + (can ? ' primary' : '') + '" data-fuse="' + id + '"' + (can ? '' : ' disabled') + ' title="' + (fc.copies ? '1 doublon + ' : '') + fmt(fc.ecus) + ' écus">' + FT.icon('fuse') + ' Niv. ' + (G.lv(id) + 1) + ' · ' + fmt(fc.ecus) + '</button>' : '<span class="fuseMax">Niveau max</span>';
+      return '<div class="slotCol"><div class="slot"><button class="slotCard" data-card="' + id + '">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id), nofx: true }) + '</button><button class="rm" data-rm="' + id + '" aria-label="Retirer de la délégation">' + FT.icon('close') + '</button></div>' + fuse + '</div>';
     }).join('') + '</div>';
     const use = deck.length ? deck : [];
     h += '<div class="panel cover"><div class="ladHead"><h2 class="sec">Couverture des épreuves</h2><div><button class="btn sm" id="dkAuto">' + FT.icon('wand') + ' Choisir pour moi</button> <button class="btn sm ghost" id="dkClear">Vider</button></div></div>'
@@ -511,7 +577,13 @@
         S.click(); G.setDeck(d); UI.refresh();
       };
     });
-    $$('[data-rm]', el).forEach(function (b) { b.onclick = function () { const d = G.deck().filter(function (x) { return x !== b.dataset.rm; }); G.setDeck(d); UI.refresh(); }; });
+    $$('[data-rm]', el).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); const d = G.deck().filter(function (x) { return x !== b.dataset.rm; }); G.setDeck(d); UI.refresh(); }; });
+    $$('[data-fuse]', el).forEach(function (b) {
+      b.onclick = function () {
+        const id = b.dataset.fuse, c = FT.card(id);
+        if (G.fuse(id)) { S.level(); UI.toast(c.name + ' rayonne : niveau ' + G.lv(id), 'fuse', FT.rar(c.r).color); UI.refresh(); }
+      };
+    });
     $('#dkAuto').onclick = function () { G.autoDeck(); S.magic(); UI.refresh(); };
     $('#dkClear').onclick = function () { G.setDeck([]); UI.refresh(); };
   };
@@ -568,7 +640,9 @@
     const packs = ['decouverte', 'montagne', 'littoral', 'outremer', 'villes'];
     h += '<section class="panel"><h2 class="sec">Pochettes</h2><div class="shopPacks">' + packs.map(function (t) {
       const P = FT.PACKS[t];
-      return '<div class="shopPack">' + FT.FX.packArt(t, 'small') + '<div><b>' + P.name + '</b><small>' + esc(P.desc) + '</small><button class="btn gold sm" data-bp="' + t + '"' + (G.ecus() < P.price ? ' disabled' : '') + '>' + FT.icon('coin') + fmt(P.price) + '</button></div></div>';
+      return '<div class="shopPack">' + FT.FX.packArt(t, 'small') + '<div><b>' + P.name + '</b><small>' + esc(P.desc) + '</small><div class="buyRow">' + [1, 5, 10].map(function (q) {
+        return '<button class="btn ' + (q === 1 ? 'gold' : '') + ' sm" data-bp="' + t + '" data-q="' + q + '"' + (G.ecus() < P.price * q ? ' disabled' : '') + '>' + (q > 1 ? '<span class="bq">×' + q + '</span>' : '') + FT.icon('coin') + fmt(P.price * q) + '</button>';
+      }).join('') + '</div></div></div>';
     }).join('') + '</div><h2 class="sec">Pochettes régionales <small class="muted">· 450 écus</small></h2><div class="destGrid">' + FT.ALBUMS.map(function (a) { return '<button class="dest" style="--ac:' + a.color + '" data-bp="a:' + a.id + '"' + (G.ecus() < 450 ? ' disabled' : '') + '>' + FT.icon(a.icon) + '<span>' + esc(a.name) + '</span></button>'; }).join('') + '</div></section>';
     const s1 = G.sellPlan('surplus'), s2 = G.sellPlan('all');
     h += '<section class="panel"><h2 class="sec">' + FT.icon('sell') + ' Vendre les doublons</h2><div class="sellRow"><div><b>Garder de quoi faire rayonner</b><small>Garde assez d’exemplaires pour monter chaque carte au niveau 5 et vend le reste : ' + s1.copies + ' exemplaire' + (s1.copies > 1 ? 's' : '') + '.</small></div><button class="btn sm" data-sell="surplus"' + (s1.copies ? '' : ' disabled') + '>+' + fmt(s1.ecus) + ' écus</button></div>'
@@ -580,7 +654,16 @@
     $$('[data-buy]', el).forEach(function (b) { b.onclick = function () { if (G.buyOffer(+b.dataset.buy)) { S.coin(); UI.toast('Carte achetée !', 'shop', '#ffc845'); UI.refresh(); } }; });
     $$('[data-bp]', el).forEach(function (b) {
       b.onclick = function () {
-        const t = b.dataset.bp;
+        const t = b.dataset.bp, q = +(b.dataset.q || 1);
+        if (q > 1) {
+          const got = G.buyPacks(t, q);
+          if (!got) { UI.toast('Pas assez d’écus', 'coin', '#ff4f6d'); return; }
+          S.coin();
+          UI.modal('<h2>' + got + ' × ' + esc(FT.PACKS[t].name) + '</h2><div class="manyPk">' + FT.FX.packArt(t, 'small') + '</div><p class="muted center">Achetées ! Tu peux les ouvrir d’un coup maintenant, ou plus tard depuis l’accueil.</p><div class="mBtns"><button class="btn" data-close>Plus tard</button><button class="btn primary" id="bpOpenN">' + FT.icon('pack') + ' Tout ouvrir</button></div>', { cls: 'small' });
+          $('#bpOpenN').onclick = function () { UI.closeModal(); FT.FX.openMany(t, got); };
+          UI.refreshSoft();
+          return;
+        }
         if (!G.buyPack(t)) { UI.toast('Pas assez d’écus', 'coin', '#ff4f6d'); return; }
         S.coin();
         UI.modal('<h2>' + esc(FT.PACKS[t].name) + '</h2><div class="center">' + FT.FX.packArt(t, 'small') + '</div><p class="muted center">Achetée ! Tu peux l’ouvrir maintenant ou plus tard depuis l’accueil.</p><div class="mBtns"><button class="btn" data-close>Plus tard</button><button class="btn primary" id="bpOpen">' + FT.icon('pack') + ' Ouvrir</button></div>', { cls: 'small' });
@@ -627,7 +710,7 @@
     if (!So.account) return '<section class="panel acct">' + FT.icon('user') + '<div><b>Tu n’as pas de compte connecté</b><small>Avec un compte, tu apparais au classement, tu ajoutes des amis et tu retrouves ton profil sur tous tes appareils. Sans compte, rien de toi n’est enregistré en ligne.</small></div><span class="pActs">'
       + (So.googleAvailable() ? '<button class="btn sm" id="acGoogle">' + googleMark() + ' Avec Google</button>' : '')
       + '<button class="btn sm primary" id="acLink">Créer un compte</button><button class="btn sm" id="acIn">J’ai déjà un compte</button></span></section>';
-    if (!So.account.anonymous) return '<section class="panel acct">' + FT.icon('lock') + '<div><b>Connecté</b><small>Avec ' + esc(So.account.email) + '. Sur un autre appareil (site, FTMaster.exe, autre PC), connecte-toi avec le même compte pour retrouver tes amis et ton classement.</small></div><span class="pActs"><button class="btn sm ghost" id="acOut">Se déconnecter</button></span></section>';
+    if (!So.account.anonymous) return '<section class="panel acct">' + FT.icon('lock') + '<div><b>Connecté</b><small>Avec ' + esc(So.account.email) + '. Sur un autre appareil (site, FTMaster.exe, autre PC), connecte-toi avec le même compte pour retrouver tes amis et ton classement.</small></div><span class="pActs"><button class="btn sm ghost" id="acOut">Se déconnecter</button><button class="btn sm danger" id="acDel">Supprimer mon compte</button></span></section>';
     return '<section class="panel acct">' + FT.icon('user') + '<div><b>Ton profil est lié à cet appareil</b><small>Ajoute un e-mail et un mot de passe pour le garder si tu changes de navigateur ou joues aussi sur le site et FTMaster.exe.</small></div><span class="pActs">' + (!So.googleAvailable() ? '' : '<button class="btn sm" id="acGoogle">' + googleMark() + ' Avec Google</button>') + '<button class="btn sm primary" id="acLink">Avec un e-mail</button><button class="btn sm ghost" id="acIn">J’ai déjà un compte</button></span></section>';
   }
   function friendsHTML() {
@@ -693,6 +776,14 @@
     const al = $('#acLink', el); if (al) al.onclick = function () { accountModal('link'); };
     const ai = $('#acIn', el); if (ai) ai.onclick = function () { accountModal('in'); };
     const ag = $('#acGoogle', el); if (ag) ag.onclick = function () { googleSignIn(ag, function () { UI.refresh(); }); };
+    const adl = $('#acDel', el); if (adl) adl.onclick = function () {
+      UI.confirm('Supprimer ton compte ?', 'Ton compte, ton profil public, ta photo et ta sauvegarde en ligne seront effacés pour de bon. La partie de cet appareil reste.', 'Supprimer', function () {
+        So.deleteAccount().then(function () { UI.toast('Compte supprimé', 'check', '#8784b4'); UI.refresh(); }, function (e) {
+          UI.toast(e && e.code === 'auth/requires-recent-login' ? 'Par sécurité, déconnecte-toi, reconnecte-toi, puis recommence' : 'La suppression n’a pas marché', 'close', '#ff4f6d');
+          UI.refresh();
+        });
+      });
+    };
     const ao = $('#acOut', el); if (ao) ao.onclick = function () {
       UI.confirm('Se déconnecter ?', 'Ta partie reste sur cet appareil. Ton profil, tes amis et ton classement reviendront quand tu te reconnecteras.', 'Se déconnecter', function () {
         So.signOut().then(function () { UI.toast('Déconnecté', 'check', '#8784b4'); UI.refresh(); }, function () { UI.toast('La déconnexion n’a pas marché', 'close', '#ff4f6d'); });
@@ -811,8 +902,8 @@
   // photo de profil ou emblème
   function avatarModal() {
     const pr = G.profile();
-    UI.modal('<h2>Ta photo de profil</h2><div class="avPrev">' + FT.avatarHTML(pr, 96) + '<div><label class="btn primary sm">' + FT.icon('user') + ' Choisir une photo<input type="file" accept="image/*" id="phIn" hidden></label>'
-      + (pr.photo ? ' <button class="btn sm" id="phCrop">' + FT.icon('search') + ' Recadrer</button> <button class="btn sm ghost" id="phDel">Retirer la photo</button>' : '') + '<p class="muted sm">Tu choisis la partie visible (glisser, zoom) avec un aperçu ; les autres joueurs la voient sur ton profil.</p></div></div>'
+    UI.modal('<h2>Ta photo de profil</h2><div class="avPrev">' + FT.avatarHTML(pr, 96) + '<div class="avSide"><div class="avBtns"><label class="btn primary sm">' + FT.icon('user') + ' Choisir une photo<input type="file" accept="image/*" id="phIn" hidden></label>'
+      + (pr.photo ? '<button class="btn sm" id="phCrop">' + FT.icon('search') + ' Recadrer</button><button class="btn sm ghost" id="phDel">' + FT.icon('close') + ' Retirer</button>' : '') + '</div><p class="muted sm">Tu choisis la partie visible (glisser, zoom) avec un aperçu ; les autres joueurs la voient sur ton profil.</p></div></div>'
       + '<h3>Ou un emblème</h3><div class="avIcons">' + FT.AV_ICONS.map(function (k) { return '<button class="avOpt' + (!pr.photo && pr.av === k ? ' on' : '') + '" data-av="' + k + '" aria-label="' + k + '">' + FT.avatarHTML({ av: k, col: pr.col }, 48) + '</button>'; }).join('') + '</div>'
       + '<h3>Couleur</h3><div class="avCols">' + FT.AV_COLORS.map(function (c, k) { return '<button class="swatch' + (pr.col === k ? ' on' : '') + '" data-col="' + k + '" style="--ac:' + c + '" aria-label="Couleur ' + (k + 1) + '"></button>'; }).join('') + '</div>'
       + '<div class="mBtns"><button class="btn primary" data-close>Terminé</button></div>', { cls: 'small', onClose: function () { UI.refresh(); } });
@@ -878,18 +969,39 @@
     img.src = url;
   }
   // vitrine : 3 communes au choix parmi la collection
-  function showcaseModal() {
-    let sel = G.profile().show.slice();
+  // vitrine : 3 cases en haut ; on touche une case pour la remplacer, une croix pour la vider
+  function showcaseModal(startSlot) {
+    let sel = G.profile().show.slice(), active = startSlot != null ? startSlot : Math.min(sel.length, 2);
     const all = G.ownedIds().slice().sort(function (a, b) { const A1 = FT.card(a), B1 = FT.card(b); return (B1.r === 7 ? -1 : B1.r) - (A1.r === 7 ? -1 : A1.r) || A1.i - B1.i; });
-    UI.modal('<h2>Ta vitrine</h2><p class="muted sm">Choisis jusqu’à 3 communes à montrer sur ton profil (dans l’ordre où tu les touches).</p><div class="search">' + FT.icon('search') + '<input id="shQ" type="search" placeholder="Chercher dans ta collection" autocomplete="off"></div><div class="cardGrid sm shPick" id="shList"></div><div class="mBtns"><button class="btn" data-close>Annuler</button><button class="btn primary" id="shOk">Valider</button></div>', { cls: 'wide' });
-    const list = $('#shList'), q = $('#shQ');
-    const draw = function () {
+    UI.modal('<h2>Ta vitrine</h2><p class="muted sm">Touche une case, puis une commune de ta collection pour l’y mettre. La croix vide la case.</p>'
+      + '<div class="shSlots" id="shSlots"></div>'
+      + '<div class="search">' + FT.icon('search') + '<input id="shQ" type="search" placeholder="Chercher dans ta collection" autocomplete="off"></div><div class="cardGrid sm shPick" id="shList"></div>'
+      + '<div class="mBtns"><button class="btn" data-close>Annuler</button><button class="btn primary" id="shOk">Valider</button></div>', { cls: 'wide' });
+    const list = $('#shList'), q = $('#shQ'), slots = $('#shSlots');
+    const drawSlots = function () {
+      slots.innerHTML = [0, 1, 2].map(function (k) {
+        const id = sel[k];
+        return '<div class="shSlot' + (k === active ? ' on' : '') + '" data-slot="' + k + '"><span class="shNo">' + (k + 1) + '</span>'
+          + (id ? A.card(id, { lv: G.lv(id), fin: G.bestFin(id), nofx: true }) + '<button class="rm" data-unset="' + k + '" aria-label="Vider la case">' + FT.icon('close') + '</button>' : '<span class="shEmpty">' + FT.icon('cards') + '<small>Vide</small></span>') + '</div>';
+      }).join('');
+      $$('[data-slot]', slots).forEach(function (b) { b.onclick = function () { active = +b.dataset.slot; S.click(); drawSlots(); }; });
+      $$('[data-unset]', slots).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); const k = +b.dataset.unset; sel.splice(k, 1); active = Math.min(sel.length, 2); S.click(); drawSlots(); drawList(); }; });
+    };
+    const drawList = function () {
       const t = FT.norm(q.value);
       const ids = (t ? all.filter(function (id) { return FT.normName(FT.card(id).i).indexOf(t) >= 0; }) : all).slice(0, 48);
       list.innerHTML = ids.map(function (id) { const k = sel.indexOf(id); return '<button class="gItem' + (k >= 0 ? ' inDeck' : '') + '" data-sh="' + id + '">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id), nofx: true }) + (k >= 0 ? '<span class="powb">' + (k + 1) + '</span>' : '') + '</button>'; }).join('') || '<p class="muted">Aucune commune trouvée.</p>';
-      $$('[data-sh]', list).forEach(function (b) { b.onclick = function () { const id = b.dataset.sh, k = sel.indexOf(id); if (k >= 0) sel.splice(k, 1); else if (sel.length < 3) sel.push(id); else { UI.toast('3 communes au maximum : retire-en une d’abord', 'info'); return; } S.click(); draw(); }; });
+      $$('[data-sh]', list).forEach(function (b) {
+        b.onclick = function () {
+          const id = b.dataset.sh, k = sel.indexOf(id);
+          if (k >= 0) { sel.splice(k, 1); active = Math.min(sel.length, 2); }            // déjà en vitrine : on la retire
+          else if (active < sel.length) sel[active] = id;                                  // la case choisie est remplacée
+          else { sel.push(id); active = Math.min(sel.length, 2); }                          // case vide : on la remplit
+          S.click(); drawSlots(); drawList();
+        };
+      });
     };
-    q.oninput = draw; draw();
+    q.oninput = drawList; drawSlots(); drawList();
     $('#shOk').onclick = function () { G.setShowcase(sel); UI.closeModal(); S.magic(); UI.refresh(); };
   }
 
@@ -904,7 +1016,7 @@
       + (xi.max ? '<p class="muted">Niveau maximum : tu es FTMaster !</p>' : '<p class="muted">' + fmt(xi.into) + ' / ' + fmt(xi.need) + ' XP vers le niveau ' + (xi.level + 1) + '</p>' + bar(xi.into, xi.need, 'linear-gradient(90deg,var(--blue),var(--violet))')) + '</div></div>';
     h += '<section class="panel"><div class="ladHead"><h2 class="sec">' + FT.icon('star') + ' Ma vitrine <small class="muted">3 communes montrées aux autres joueurs</small></h2><button class="btn sm" id="pShow">' + FT.icon('cards') + ' Choisir</button></div><div class="showcase">' + [0, 1, 2].map(function (k) {
       const id = pr.show[k];
-      return id ? '<button class="gItem" data-card="' + id + '">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id) }) + '</button>' : '<button class="slot empty" data-pickshow>' + FT.icon('cards') + '</button>';
+      return id ? '<div class="showCell"><button class="gItem" data-pickshow="' + k + '" title="Remplacer">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id) }) + '</button><button class="rm" data-unshow="' + k + '" aria-label="Retirer de la vitrine">' + FT.icon('close') + '</button></div>' : '<button class="slot empty" data-pickshow="' + k + '">' + FT.icon('cards') + '</button>';
     }).join('') + '</div><p class="muted sm">Prestige : <b>' + fmt(G.prestige()) + ' points</b> (chaque commune compte selon sa rareté, de 1 point pour une Commune à 2 000 pour Paris).</p></section>';
     const S2 = [['Communes', fmt(G.distinct())], ['Pochettes ouvertes', fmt(st.packs)], ['Cartes tirées', fmt(st.cards)], ['Duels gagnés', fmt(st.duelsW) + ' / ' + fmt(st.duelsW + st.duelsL + st.duelsD)], ['Grand Tour', G.tourBest() + ' / 21'], ['Quiz (meilleur)', st.bestQuiz + '/10'], ['Plus ou Moins (record)', fmt(st.bestStreak)], ['Écus gagnés', fmt(st.ecusEarned)], ['Départements complets', fmt(G.setsDone('dep'))], ['Collections spéciales', G.setsDone('special') + ' / ' + FT.SPECIALS.length]];
     h += '<section class="statGrid">' + S2.map(function (x) { return '<div class="stat"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('') + '</section>';
@@ -933,8 +1045,9 @@
   AFTER.profile = function (p, el) {
     if ((p.t || 'me') !== 'me') { afterSocial(p, el); return; }
     $('#pAv').onclick = avatarModal;
-    $('#pShow').onclick = showcaseModal;
-    $$('[data-pickshow]', el).forEach(function (b) { b.onclick = showcaseModal; });
+    $('#pShow').onclick = function () { showcaseModal(null); };
+    $$('[data-pickshow]', el).forEach(function (b) { b.onclick = function () { showcaseModal(b.dataset.pickshow === '' ? null : +b.dataset.pickshow); }; });
+    $$('[data-unshow]', el).forEach(function (b) { b.onclick = function () { const sh = G.profile().show.slice(); sh.splice(+b.dataset.unshow, 1); G.setShowcase(sh); S.click(); UI.refresh(); }; });
     $('#pEdit').onclick = function () {
       UI.modal('<h2>Ton nom de voyageur</h2><input class="inp" id="nmIn" maxlength="24" value="' + esc(G.name()) + '"><div class="mBtns"><button class="btn" data-close>Annuler</button><button class="btn primary" id="nmOk">Valider</button></div>', { cls: 'small' });
       const i = $('#nmIn'); i.focus(); i.select();

@@ -298,6 +298,8 @@
     G.save(); changed();
     return true;
   };
+  // acheter plusieurs pochettes d'un coup (s'arrête quand les écus manquent) ; renvoie le nombre acheté
+  G.buyPacks = function (type, n) { let k = 0; while (k < n && G.buyPack(type)) k++; return k; };
   G.pity = function () { return { e: Math.max(0, 10 - st.pity.e), l: Math.max(0, 50 - st.pity.l), m: Math.max(0, 400 - st.pity.m) }; };
 
   function rollRarity(table) {

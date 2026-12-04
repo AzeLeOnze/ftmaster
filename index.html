@@ -744,6 +744,59 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 .rkN.m3{color:#f0a56b}
 .rkGap{text-align:center;color:var(--tx3)}
 .meTag{font-weight:500;font-size:13px}
+#foot{max-width:1180px;margin:34px auto 0;padding:14px 16px 4px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;font-size:12px;color:var(--tx3);opacity:.8}
+#foot button,#foot a{background:none;border:0;padding:4px 0;color:inherit;font:inherit;cursor:pointer;text-decoration:none}
+#foot button:hover,#foot a:hover{color:var(--tx);text-decoration:underline}
+.legal{max-height:62vh;overflow-y:auto;padding-right:6px;font-size:14px;line-height:1.55;color:var(--tx2)}
+.legal h3{font:700 14px/1.3 var(--disp);color:var(--tx);margin:16px 0 6px}
+.legal h3:first-child{margin-top:4px}
+.legal p{margin:0 0 8px}
+.legal ul{margin:0 0 8px;padding-left:20px}
+.legal li{margin:0 0 4px}
+.legal a{color:var(--cyan)}
+.qTime{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:-8px 0 14px}
+.qTime i{display:block;height:100%;width:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.qTime i.low{background:linear-gradient(90deg,#ff4f6d,#ffc845)}
+.pmTime{width:100%;margin:0 0 8px}
+.opGrid.many{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));width:100%}
+@media (max-width:700px){.opGrid.many{grid-template-columns:repeat(3,1fr)}.opGrid.many .opMini{grid-column:auto}}
+.manyInfo{margin:-8px 0 16px}
+.manyPk{width:110px;margin:8px auto 4px}
+.packCol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.manyB{height:30px;padding:0 10px;font-size:12.5px}
+.buyRow{display:flex;gap:6px;flex-wrap:wrap}
+.buyRow .btn{padding:0 10px}
+.buyRow .bq{font-weight:800;margin-right:4px;padding-right:8px;border-right:1px solid rgba(255,255,255,.2)}
+.shopPack .pack .pkName small{letter-spacing:.06em}
+.shopPack .pack .pkName{left:4%;right:4%}
+.avPrev{align-items:flex-start}
+.avSide{flex:1;min-width:0}
+.avBtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.avBtns .btn{height:38px;margin:0}
+.avSide p{margin-top:10px}
+.shSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:420px;margin:12px auto 16px}
+.shSlot{position:relative;border-radius:14px;padding:4px;cursor:pointer;border:2px dashed var(--line2);min-height:80px}
+.shSlot.on{border:2px solid var(--gold);box-shadow:0 0 18px -6px var(--gold)}
+.shSlot .rm{position:absolute;top:-8px;right:-8px;z-index:6;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;border:0}
+.shSlot .rm .ic{width:16px;height:16px}
+.shNo{position:absolute;top:-10px;left:-6px;z-index:6;min-width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font:800 12px/1 var(--disp);background:#1d2260;border:1px solid var(--line2)}
+.shSlot.on .shNo{background:var(--gold);color:#2a1a00}
+.shEmpty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:5/7;color:var(--tx3)}
+.showCell{position:relative}
+.showCell .rm{position:absolute;top:-8px;right:-8px;z-index:6;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;border:0;cursor:pointer}
+.showCell .rm .ic{width:16px;height:16px}
+.slotCol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.slotCard{display:block;width:100%;border-radius:12px}
+.slot .rm{border:0;cursor:pointer}
+.fuseB{width:100%;height:auto;min-height:36px;padding:6px 8px;font-size:13px;white-space:normal;line-height:1.15}
+.fuseB .ic{width:16px;height:16px}
+.fuseMax{text-align:center;font-size:13px;font-weight:700;color:var(--gold)}
+.mineBar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.mineBar .search{flex:1;min-width:220px}
+.selL{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--tx2)}
+.selL select{height:44px;padding:0 12px;border-radius:12px;background:#141846;color:var(--tx);border:1px solid var(--line2);font:inherit;font-size:15px}
+.seg button .rDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rc);margin-right:5px;box-shadow:0 0 6px var(--rc)}
+.seg button small{color:var(--tx3);font-weight:600}
 .cPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#0d0f30}
 .thumb{position:relative}
 .credit{margin-top:10px;overflow-wrap:anywhere}
@@ -813,6 +866,7 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
     </div>
   </div></header>
   <main id="view"></main>
+  <footer id="foot"></footer>
   <nav id="nav" aria-label="Sections"></nav>
 </div>
 <div id="ov" class="ov" hidden></div>
@@ -820,19 +874,20 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 <div id="toasts" aria-live="polite"></div>
 <canvas id="fxc"></canvas>
 
-<script src="js/data.js?v=0.2.6"></script>
-<script src="js/core.js?v=0.2.6"></script>
-<script src="js/catalog.js?v=0.2.6"></script>
-<script src="js/art.js?v=0.2.6"></script>
-<script src="js/state.js?v=0.2.6"></script>
-<script src="js/fx.js?v=0.2.6"></script>
-<script src="js/duel.js?v=0.2.6"></script>
-<script src="js/quiz.js?v=0.2.6"></script>
-<script src="js/map.js?v=0.2.6"></script>
-<script src="js/firebase-config.js?v=0.2.6"></script>
-<script src="js/social.js?v=0.2.6"></script>
-<script src="js/ui.js?v=0.2.6"></script>
-<script src="js/main.js?v=0.2.6"></script>
+<script src="js/data.js?v=0.2.7"></script>
+<script src="js/core.js?v=0.2.7"></script>
+<script src="js/catalog.js?v=0.2.7"></script>
+<script src="js/art.js?v=0.2.7"></script>
+<script src="js/state.js?v=0.2.7"></script>
+<script src="js/fx.js?v=0.2.7"></script>
+<script src="js/duel.js?v=0.2.7"></script>
+<script src="js/quiz.js?v=0.2.7"></script>
+<script src="js/map.js?v=0.2.7"></script>
+<script src="js/firebase-config.js?v=0.2.7"></script>
+<script src="js/social.js?v=0.2.7"></script>
+<script src="js/ui.js?v=0.2.7"></script>
+<script src="js/legal.js?v=0.2.7"></script>
+<script src="js/main.js?v=0.2.7"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 </script></body>

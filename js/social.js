@@ -420,7 +420,19 @@
       },
       signIn: function (email, pw) { return Au.signInWithEmailAndPassword(auth, email, pw); },
       reset: function (email) { return Au.sendPasswordResetEmail(auth, email); },
-      signOut: function () { return Au.signOut(auth); }
+      signOut: function () { return Au.signOut(auth); },
+      // supprimer le compte : sauvegarde, profil public, photo, puis le compte lui-même (la partie de l'appareil reste)
+      deleteAccount: function () {
+        const u = auth.currentUser;
+        if (!u) return Promise.reject({ code: 'none' });
+        // Firebase refuse de supprimer un compte connecté depuis plus de 5 minutes : on vérifie avant d'effacer quoi que ce soit
+        const last = Date.parse(u.metadata && u.metadata.lastSignInTime);
+        if (!last || Date.now() - last > 4.5 * 60000) return Promise.reject({ code: 'auth/requires-recent-login' });
+        const uid = u.uid;
+        So.synced = false; So.conflict = null;   // plus aucun envoi pendant l'effacement
+        const del = function (ref) { return F.deleteDoc(ref).catch(function () {}); };
+        return Promise.all([del(F.doc(db, 'saves', uid)), del(F.doc(db, 'players', uid)), del(F.doc(db, 'photos', uid))]).then(function () { return u.delete(); });
+      }
     };
   }
   So.link = function (e, p) { return B && B.link ? B.link(e, p) : Promise.reject(new Error('off')); };
@@ -439,6 +451,7 @@
       wv.postMessage('google-login');
     });
   }
+  So.deleteAccount = function () { return B && B.deleteAccount ? B.deleteAccount() : Promise.reject({ code: 'off' }); };
   So.signOut = function () { return B && B.signOut ? B.signOut() : Promise.reject(new Error('off')); };
   So.google = function () { return B && B.google ? B.google() : Promise.reject(new Error('off')); };
   So.resetPassword = function (e) { return B && B.reset ? B.reset(e) : Promise.reject(new Error('off')); };

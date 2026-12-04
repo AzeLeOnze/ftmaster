@@ -4,6 +4,15 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.7', date: '2026-12-04', items: [
+      'Collection : nouvel onglet « Mes cartes » pour trier tes communes (rareté, habitants, nom, niveau, doublons, département, altitude, superficie) et filtrer (rareté, doublons, finitions, nouvelles).',
+      'Ma délégation : un bouton sous chaque carte pour la faire rayonner (monter son niveau) sans quitter l’écran.',
+      'Vitrine : une croix pour retirer une carte, un clic sur une carte pour la remplacer ; la fenêtre de choix montre tes 3 cases en haut.',
+      'Ouvre ou achète 5 ou 10 pochettes d’un coup, avec un seul récapitulatif trié par rareté.',
+      'Quiz : 20 secondes par question ; Plus ou Moins : 10 secondes par réponse. Fini de chercher sur Internet !',
+      'Pied de page avec mentions légales, politique de confidentialité, cookies, crédits et contact. Tu peux supprimer ton compte et tes données en ligne (Profil › Amis).',
+      'Fenêtre de la photo de profil : boutons bien alignés. Marché : le nom des pochettes ne déborde plus.'
+    ] },
     { v: '0.2.6', date: '2026-12-03', items: [
       'Ta partie est enregistrée dans ton compte : connecte-toi sur un autre appareil (site, Windows, Linux, téléphone) et tu retrouves ta collection, ton niveau, ton pseudo et ta photo. Si deux parties ont avancé chacune de leur côté, le jeu te demande laquelle garder.',
       'Les cartes montrent maintenant la photo principale de la page Wikipédia de chaque commune (le paysage dessiné reste là quand il n’y a pas de photo ou hors ligne). Le nom de l’image et le lien vers son auteur et sa licence sont dans la fiche de la commune.',

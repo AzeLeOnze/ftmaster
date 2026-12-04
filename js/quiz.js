@@ -128,6 +128,16 @@
     });
     return s + '</div>';
   }
+  // chrono : une barre qui se vide ; à zéro, la question compte comme ratée (pas le temps de chercher sur Internet)
+  const QUIZ_TIME = 20000, PM_TIME = 10000;
+  function startBar(el, ms) {
+    if (!el) return;
+    el.style.transition = 'none'; el.style.width = '100%';
+    void el.offsetWidth;   // force le navigateur à poser la barre pleine avant de lancer la transition
+    el.style.transition = 'width ' + ms + 'ms linear'; el.style.width = '0%';
+    setTimeout(function () { if (el.isConnected) el.classList.add('low'); }, Math.max(0, ms - 5000));
+  }
+  function stopBar(el) { if (!el) return; const w = getComputedStyle(el).width; el.style.transition = 'none'; el.style.width = w; }
   function show() {
     const ov = $('#ov'), q = QZ.qs[QZ.k];
     FT.UI.presence('Quiz des Communes', 'Question ' + (QZ.k + 1) + ' sur 10 · ' + QZ.score + ' bonne' + (QZ.score > 1 ? 's' : '') + ' réponse' + (QZ.score > 1 ? 's' : ''));
@@ -141,13 +151,19 @@
     }
     ov.innerHTML = '<div class="qWrap"><div class="qTop"><button class="iconbtn" id="qQuit" aria-label="Quitter">' + FT.icon('close') + '</button>'
       + '<div class="qProg">' + QZ.qs.map(function (x, k) { return '<i class="' + (k < QZ.k ? (x.ok ? 'w' : 'l') : k === QZ.k ? 'cur' : '') + '"></i>'; }).join('') + '</div><b class="qSc">' + QZ.score + ' / 10</b></div>'
+      + '<div class="qTime" aria-hidden="true"><i id="qBar"></i></div>'
       + '<div class="qNo">Question ' + (QZ.k + 1) + '</div><h2 class="qQ">' + q.q + '</h2>' + body + '<div class="qAns" id="qAns"></div></div>';
     FT.$$('[data-k]', ov).forEach(function (b) { b.onclick = function () { answer(+b.dataset.k); }; });
     $('#qQuit').onclick = function () { FT.UI.confirm('Quitter le quiz ?', 'Tu perdras les réponses de cette partie.', 'Quitter', close); };
+    const run = QZ, num = QZ.k;
+    startBar($('#qBar'), QUIZ_TIME);
+    clearTimeout(QZ.timer);
+    QZ.timer = setTimeout(function () { if (QZ === run && QZ.k === num && !q.done && $('#qAns')) answer(-1, true); }, QUIZ_TIME);
   }
-  function answer(k) {
+  function answer(k, late) {
     const q = QZ.qs[QZ.k];
     if (q.done) return;
+    clearTimeout(QZ.timer); stopBar($('#qBar'));
     q.done = true; q.ok = k === q.good;
     if (q.ok) { QZ.score++; QZ.ecus += 15; S.good(); } else S.bad();
     const ov = $('#ov');
@@ -158,7 +174,7 @@
     });
     $('.qSc').textContent = QZ.score + ' / 10';
     const cards = (q.show || []).map(function (i) { return '<div class="qCard">' + A.card(i, { lv: G.lv(FT.codeOf(i)), fin: G.bestFin(FT.codeOf(i)), nofx: true }) + (G.own(FT.codeOf(i)) ? '<span class="owned">' + FT.icon('check') + ' Dans ta collection</span>' : '') + '</div>'; }).join('');
-    $('#qAns').innerHTML = '<div class="qRes ' + (q.ok ? 'w' : 'l') + '">' + (q.ok ? 'Bonne réponse !' : 'Raté…') + (q.explain ? '<small>' + q.explain + '</small>' : '') + '</div>'
+    $('#qAns').innerHTML = '<div class="qRes ' + (q.ok ? 'w' : 'l') + '">' + (q.ok ? 'Bonne réponse !' : late ? 'Temps écoulé !' : 'Raté…') + (q.explain ? '<small>' + q.explain + '</small>' : '') + '</div>'
       + '<div class="qCards">' + cards + '</div>'
       + '<button class="btn primary" id="qNext">' + (QZ.k < 9 ? 'Question suivante' : 'Voir le résultat') + '</button>';
     $('#qNext').onclick = function () { QZ.k++; if (QZ.k >= 10) end(); else show(); };
@@ -177,7 +193,7 @@
     $('#qBack').onclick = close;
     $('#qAgain').onclick = Q.start;
   }
-  function close() { const ov = $('#ov'); ov.hidden = true; ov.innerHTML = ''; ov.className = 'ov'; FT.UI.refresh(); }
+  function close() { if (QZ) clearTimeout(QZ.timer); if (PM) clearTimeout(PM.timer); const ov = $('#ov'); ov.hidden = true; ov.innerHTML = ''; ov.className = 'ov'; FT.UI.refresh(); }
 
   /* ---------- Plus ou Moins ---------- */
   let PM = null;
@@ -214,12 +230,17 @@
       + '<div class="pmQ">' + (revealed ? (ok ? '<span class="ok">' + FT.icon('check') + '</span>' : '<span class="ko">' + FT.icon('close') + '</span>') : '<span>?</span>') + '</div>'
       + '<div class="pmCol"><div class="pmCard">' + A.card(b.i, { nofx: true, cls: revealed ? '' : 'mystery' }) + '</div>'
       + (revealed ? '<div class="pmPop"><b class="count" data-to="' + b.pop + '">0</b> habitants</div>'
-        : '<div class="pmAsk"><span><b>' + FT.esc(b.name) + '</b> a-t-elle plus ou moins d’habitants que ' + FT.esc(a.name) + ' ?</span><div class="pmBtns"><button class="btn up" id="pmUp">' + FT.icon('updown') + ' Plus</button><button class="btn down" id="pmDown">' + FT.icon('updown') + ' Moins</button></div></div>')
+        : '<div class="qTime pmTime" aria-hidden="true"><i id="pmBar"></i></div><div class="pmAsk"><span><b>' + FT.esc(b.name) + '</b> a-t-elle plus ou moins d’habitants que ' + FT.esc(a.name) + ' ?</span><div class="pmBtns"><button class="btn up" id="pmUp">' + FT.icon('updown') + ' Plus</button><button class="btn down" id="pmDown">' + FT.icon('updown') + ' Moins</button></div></div>')
       + '</div></div></div>';
     $('#pmQuit').onclick = function () { if (PM.streak > 0) endPM(); else close(); };
     if (!revealed) {
       $('#pmUp').onclick = function () { guess(true); };
       $('#pmDown').onclick = function () { guess(false); };
+      const run = PM, turn = PM.turn = (PM.turn || 0) + 1;
+      PM.answered = false;
+      startBar($('#pmBar'), PM_TIME);
+      clearTimeout(PM.timer);
+      PM.timer = setTimeout(function () { if (PM === run && PM.turn === turn && !PM.answered && $('#pmUp')) guess(null); }, PM_TIME);
     } else {
       const el = $('.count', ov), to = +el.dataset.to, t0 = performance.now(), dur = G.settings().fast ? 300 : 900;
       (function step(t) {
@@ -230,7 +251,9 @@
     }
   }
   function guess(up) {
-    const ok = up ? FT.POP[PM.b] >= FT.POP[PM.a] : FT.POP[PM.b] <= FT.POP[PM.a];
+    if (PM.answered) return;
+    PM.answered = true; clearTimeout(PM.timer);
+    const ok = up === null ? false : up ? FT.POP[PM.b] >= FT.POP[PM.a] : FT.POP[PM.b] <= FT.POP[PM.a];   // null : temps écoulé
     renderPM(true, ok);
     if (ok) {
       PM.streak++; S.good();

@@ -1,5 +1,15 @@
 # FTMaster — journal des versions
 
+## 0.2.7 — 4 décembre 2026
+
+- Collection : onglet « Mes cartes » (tri par rareté, habitants, nom, niveau, doublons, département, altitude, superficie ; filtres rareté / doublons / finitions / nouvelles).
+- Ma délégation : bouton « Niv. n · coût » sous chaque carte pour la faire rayonner (`G.fuse`).
+- Vitrine : retirer (croix) et remplacer (clic sur la carte) depuis le profil ; fenêtre de choix avec les 3 cases.
+- Ouvrir ×5/×10 (accueil, pochettes) et acheter ×5/×10 (marché) : `G.buyPacks`, `FX.openMany` (récapitulatif trié par rareté).
+- Chrono : 20 s par question de quiz, 10 s par réponse au Plus ou Moins ; le temps écoulé compte comme une erreur.
+- Pied de page (`js/legal.js`) : mentions légales, confidentialité, cookies, crédits, contact. Suppression du compte (sauvegarde, profil public, photo, puis compte Firebase).
+- Boutons de la fenêtre photo alignés ; nom des pochettes recadré dans le marché.
+
 ## 0.2.6 — 3 décembre 2026
 
 - Sauvegarde de la partie dans le compte (Firestore `saves/<uid>`, privé) : reprise automatique sur un autre appareil, choix entre les deux parties si elles ont avancé chacune de leur côté, envoi automatique après chaque progrès.

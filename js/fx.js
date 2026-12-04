@@ -267,6 +267,43 @@
     if (ag) ag.onclick = function () { const t = O.res.orig; FX.clear(); FX.openPack(t); };
     FT.UI.flush(900);
   }
+  // ouvrir plusieurs pochettes d'un coup : pas de révélation carte par carte, un seul récapitulatif trié par rareté
+  FX.openMany = function (type, n) {
+    const pulls = []; let xp = 0, opened = 0, name = FT.PACKS[type] ? FT.PACKS[type].name : 'Pochette';
+    for (let k = 0; k < n; k++) {
+      const res = G.open(type);
+      if (!res) break;
+      opened++; xp += res.xp;
+      res.pulls.forEach(function (p) { pulls.push(p); });
+      G.finishOpen(res);
+    }
+    if (!opened) return;
+    S.unlock();
+    const ov = $('#ov');
+    ov.hidden = false; ov.className = 'ov opening';
+    pulls.sort(function (a, b) {
+      const ra = FT.card(a.id).r, rb = FT.card(b.id).r;
+      return (rb === 7 ? -1 : rb) - (ra === 7 ? -1 : ra) || (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || (b.fin || 0) - (a.fin || 0);
+    });
+    const best = FT.card(pulls[0].id), news = pulls.filter(function (p) { return p.isNew; }).length;
+    const more = G.inv(type);
+    ov.innerHTML = '<canvas class="fxBack" id="fxBack"></canvas><div class="opStage"><div class="opSum">'
+      + '<div class="opSumT">' + opened + ' × ' + FT.esc(name) + ' <span class="xpv">+' + FT.fmt(xp) + ' XP</span></div>'
+      + '<p class="muted center manyInfo">' + pulls.length + ' cartes · ' + news + ' nouvelle' + (news > 1 ? 's' : '') + ' · la plus rare : <b style="color:' + FT.rar(best.r).color + '">' + FT.esc(best.name) + '</b> (' + FT.rar(best.r).name + ')</p>'
+      + '<div class="opGrid many">' + pulls.map(function (p, k) {
+        return '<button class="opMini" data-id="' + p.id + '" style="--d:' + Math.min(k * 25, 900) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id), nofx: k > 10 }) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
+      }).join('') + '</div>'
+      + '<div class="opBtns"><button class="btn" id="opClose">Continuer</button>'
+      + (more ? '<button class="btn primary" id="opAgain">' + FT.icon('pack') + ' Encore ×' + Math.min(more, n) + '</button>' : '') + '</div></div></div>';
+    FX.attachBack($('#fxBack'));
+    FT.$$('.opMini', ov).forEach(function (b) { b.onclick = function () { FT.UI.cardDetail(b.dataset.id); }; });
+    $('#opClose').onclick = FX.closeOpen;
+    const ag = $('#opAgain');
+    if (ag) ag.onclick = function () { FX.clear(); FX.openMany(type, Math.min(G.inv(type), n)); };
+    S.burst(); if (best.r >= 2) setTimeout(function () { S.reveal(best.r); }, 150);
+    FX.burstAt(innerWidth / 2, innerHeight * 0.25, Math.min(4, Math.max(1, best.r - 1)));
+    FT.UI.flush(900);
+  };
   FX.closeOpen = function () {
     const ov = $('#ov');
     FX.clear(); FX.attachBack(null);
