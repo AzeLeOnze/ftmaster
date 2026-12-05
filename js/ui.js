@@ -170,12 +170,40 @@
   UI.inExe = function () { return location.hostname === 'jeu.ftmaster'; };
   UI.LINUX_URL = 'https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster-linux.run';
   UI.inApp = function () { return UI.inExe() || !!window.FT_APP; };   // l'exe Windows ou l'application Linux
-  function winBox() {
-    if (UI.inApp()) return '';
-    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster sur ton ordinateur</b><small>Le jeu dans sa propre fenêtre, avec ton statut Discord. Un seul fichier, sans installation.</small></div>'
+  const HELP_WIN = 'Le fichier n’est pas signé : si ton navigateur t’avertit, choisis « Conserver » ; au lancement, Windows peut afficher « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires » puis « Exécuter quand même ».';
+  // dans l'exe ou l'application Linux : rien à télécharger… sauf si une version plus récente est sortie
+  function winBox(settings) {
+    if (UI.inApp()) {
+      const linux = !!window.FT_APP && !UI.inExe(), url = linux ? UI.LINUX_URL : UI.WIN_URL;
+      if (UI.update) return '<section class="panel winDl upd"><span class="winIc">' + FT.logo(46) + '</span><div><b>Nouvelle version : FTMaster ' + esc(UI.update) + '</b><small>Tu joues à la version ' + FT.VERSION + '. Télécharge la nouvelle, ferme celle-ci et lance le nouveau fichier : ta partie et ton compte sont gardés.</small>'
+        + (linux ? '' : '<small class="dlHelp">' + HELP_WIN + '</small>') + '</div>'
+        + '<span class="dlBtns"><a class="btn primary" href="' + url + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Télécharger ' + esc(UI.update) + '</a></span></section>';
+      if (!settings) return '';
+      return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster ' + FT.VERSION + (UI.updChecked ? ' · à jour' : '') + '</b><small>' + (UI.updChecked ? 'Tu as la dernière version.' : 'Le jeu vérifie au démarrage si une nouvelle version est sortie.') + ' Tu peux aussi la télécharger à nouveau.</small></div>'
+        + '<span class="dlBtns"><a class="btn" href="' + url + '" target="_blank" rel="noopener">' + FT.icon('download') + ' ' + (linux ? 'Linux' : 'Windows') + '</a></span></section>';
+    }
+    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster sur ton ordinateur</b><small>Le jeu dans sa propre fenêtre, avec ton statut Discord. Un seul fichier, sans installation.</small><small class="dlHelp">' + HELP_WIN + '</small></div>'
       + '<span class="dlBtns"><a class="btn primary" href="' + UI.WIN_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Windows</a>'
       + '<a class="btn" href="' + UI.LINUX_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Linux</a></span></section>';
   }
+  // l'exe et l'application Linux ne se mettent pas à jour tout seuls : on demande à GitHub la dernière version publiée
+  const vnum = function (v) { return String(v || '').replace(/^v/, '').split('.').map(function (x) { return +x || 0; }); };
+  UI.newer = function (a, b) { const x = vnum(a), y = vnum(b); for (let k = 0; k < 3; k++) { if ((x[k] || 0) !== (y[k] || 0)) return (x[k] || 0) > (y[k] || 0); } return false; };
+  UI.checkUpdate = function () {
+    if (!UI.inApp() || !window.fetch || UI.updAsked) return;
+    UI.updAsked = true;
+    fetch('https://api.github.com/repos/AzeLeOnze/ftmaster/releases/latest', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.tag_name) return;
+        UI.updChecked = true;
+        const v = String(j.tag_name).replace(/^v/, '');
+        if (!UI.newer(v, FT.VERSION)) return;
+        UI.update = v;
+        UI.toast('FTMaster ' + v + ' est sorti : télécharge la nouvelle version', 'download', '#5b8cff', function () { UI.go('home'); setTimeout(function () { const b = $('.winDl.upd'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); });
+        if ($('#ov').hidden && !UI.isModal()) UI.refresh();
+      }).catch(function () {});
+  };
   UI.winBox = winBox;
 
   /* ---------- statut Discord (Rich Presence), seulement dans FTMaster.exe ---------- */
@@ -1041,7 +1069,7 @@
       + '<label class="tgl"><input type="checkbox" id="notifSet"' + (set.notif ? ' checked' : '') + '> Notifications du navigateur quand une escapade se termine (FTMaster ouvert dans un onglet)</label></section>';
     h += '<section class="panel"><h2 class="sec">' + FT.icon('copy') + ' Sauvegarde</h2><p class="muted sm">Ta partie est gardée dans ce navigateur. Pour la reprendre ailleurs, copie ton code de sauvegarde et colle-le sur l’autre appareil.</p>'
       + '<div class="mBtns left"><button class="btn sm" id="svExp">' + FT.icon('copy') + ' Copier mon code</button><button class="btn sm" id="svImp">Coller un code</button><button class="btn sm danger" id="svReset">Tout recommencer</button></div></section>';
-    h += winBox();
+    h += winBox(true);
     h += '<section class="panel about"><h2 class="sec">' + FT.icon('info') + ' À propos</h2><p>' + FT.logo(28) + ' <b>FTMaster</b> (FrenchTownMaster) · version ' + FT.VERSION + ' · <button class="link" id="pNotes">Notes de mise à jour</button></p>'
       + '<p class="muted sm">Toutes les communes de France, ' + fmt(FT.N) + ' cartes, avec leurs vraies données. Populations légales de l’INSEE (millésime 2026), altitudes, superficies, gentilés : fichier « Liste des communes de France » publié sur data.gouv.fr (licence ouverte) et geo.api.gouv.fr pour les collectivités d’outre-mer. Inspiré de WikiMasters et de CyngeneticMaster.</p></section>';
     return h;

@@ -8,7 +8,8 @@
       'Nouveau jeu : GuessR ! Une photo, la carte de France : place ton épingle sur la commune. 5 manches de 45 secondes, jusqu’à 1 000 points par manche, des indices à acheter (nom, habitants, altitude, région, département). Repère une commune à quelques kilomètres près et sa carte est à toi.',
       'Défi du jour GuessR : les 5 mêmes communes pour tout le monde, une seule tentative, une pochette dès 2 500 points, un résultat à partager et un nouveau classement.',
       'Ouvrir ×5 ou ×10 : les pochettes s’ouvrent maintenant l’une après l’autre, 5 cartes à la fois (« Tout révéler » pour aller plus vite, « Arrêter là » pour garder le reste).',
-      'Grand Tour : seule l’étape en cours se joue. Une étape gagnée ne se rejoue plus, et le Tour terminé ne rapporte plus rien.'
+      'Grand Tour : seule l’étape en cours se joue. Une étape gagnée ne se rejoue plus, et le Tour terminé ne rapporte plus rien.',
+      'FTMaster.exe et la version Linux préviennent maintenant quand une nouvelle version sort, avec un bouton pour la télécharger (ta partie est gardée). Sur le site, l’encadré de téléchargement explique quoi faire si le navigateur ou Windows avertit.'
     ] },
     { v: '0.2.7', date: '2026-12-04', items: [
       'Collection : nouvel onglet « Mes cartes » pour trier tes communes (rareté, habitants, nom, niveau, doublons, département, altitude, superficie) et filtrer (rareté, doublons, finitions, nouvelles).',
@@ -90,6 +91,7 @@
     G.checkAch();
     setInterval(UI.tick, 1000);
     if (FT.Social) FT.Social.init();
+    setTimeout(UI.checkUpdate, 3000);   // exe / Linux : une nouvelle version est-elle sortie ?
     // photos des communes (Wikipédia) : chargées après le démarrage, pas sur claude.ai (images extérieures bloquées)
     if (!window.claude) {
       const s = document.createElement('script');

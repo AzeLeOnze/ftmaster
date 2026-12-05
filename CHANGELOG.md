@@ -4,6 +4,7 @@
 
 - GuessR (`js/guess.js`) : photo Wikipédia de la commune, carte de France interactive (mode `guess` de `FT.MapView`, épingle, grandes villes de repère, zone de repérage), 5 manches de 45 s, score `1000 × e^(−d/150)` réduit par les indices (nom −15 %, habitants −10 %, altitude −10 %, région −25 %, département −25 %). Repérage (8 / 12 / 15 km selon Villes / Bourgs / Villages) : carte gagnée (nouvelle et jusqu'à Rare en partie libre, exemplaire en plus au défi). Défi du jour tiré avec `FT.rng('guessr:' + jour)`, une tentative, pochette dès 2 500 points, texte à partager, classement « GuessR » (`s.guess`, `rk.guess`). `FT.unproj`, `FT.distKm`, `FT.PROJ_KM`.
 - Ouverture ×5 / ×10 : file d'attente (`FX.openMany` → `FX.openPack(type, true)` à la suite), plus de récapitulatif géant.
+- Exe / Linux : `UI.checkUpdate()` interroge l'API GitHub (dernière release) 3 s après le démarrage ; si elle est plus récente, toast + encadré « Nouvelle version » (accueil, réglages) avec le lien de téléchargement. Aide sur les avertissements (fichier non signé, SmartScreen) sous les boutons du site.
 - Grand Tour : seule l'étape `best + 1` se joue (`Duel.startStage`, `Duel.preview`, carte du Tour) ; plus de « Rejouer l'étape » après une victoire.
 
 ## 0.2.7 — 4 décembre 2026

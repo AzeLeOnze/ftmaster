@@ -1,5 +1,5 @@
-// FTMaster 0.2.8 : cache hors ligne. Fabrication 20261206-001423 (change à chaque fois, pour que les mises à jour arrivent).
-const VERSION = 'ftmaster-20261206-001423';
+// FTMaster 0.2.8 : cache hors ligne. Fabrication 20261206-001822 (change à chaque fois, pour que les mises à jour arrivent).
+const VERSION = 'ftmaster-20261206-001822';
 const FONTS = 'ftmaster-fonts';
 const SHELL = [
   './',
