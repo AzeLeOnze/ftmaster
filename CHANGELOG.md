@@ -1,5 +1,9 @@
 # FTMaster — journal des versions
 
+## 0.2.10 — 6 décembre 2026 (mise à jour discrète)
+
+- Ouverture ×5 / ×10 : plus de pochette à déchirer ni de récapitulatif entre deux pochettes ; les cartes s'enchaînent (`queueNext`), compteur « Pochette k / n · carte j / 5 », « Tout révéler » ouvre le reste d'un coup (`revealAll`), récapitulatif final limité à 15 cartes (nouvelles puis plus rares, `manySummary`).
+
 ## 0.2.9 — 6 décembre 2026 (mise à jour discrète)
 
 - GuessR : nom de la commune affiché (« Où est … ? », plus d'indice Nom) ; tirage seulement parmi les communes possédées (métropole et Corse, photos sans indice de réponse en priorité) ; une seule partie libre (gains ×1,3, +25 écus par commune repérée) ; défi du jour tiré dans la collection du joueur (exemplaire en plus si repérée).

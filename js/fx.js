@@ -169,6 +169,15 @@
     const best = Math.max.apply(null, res.pulls.map(function (p) { return FT.card(p.id).r; }));
     O = { res: res, k: -1, flipped: [], best: best, type: res.type };
     FT.UI.presence('Ouvre une pochette ' + FT.PACKS[res.type].name, FT.fmt(G.distinct()) + ' communes');
+    // ×5 / ×10 : pas de pochette à déchirer, les cartes arrivent directement, l'une après l'autre
+    if (Q) {
+      ov.innerHTML = '<canvas class="fxBack" id="fxBack"></canvas><div class="opStage" id="opStage"></div>'
+        + '<button class="btn ghost sm opSkip" id="opSkip">Tout révéler</button><div class="opQ" id="opQ"></div>';
+      FX.attachBack($('#fxBack'));
+      $('#opSkip').onclick = revealAll;
+      nextCard();
+      return;
+    }
     ov.innerHTML = '<canvas class="fxBack" id="fxBack"></canvas><div class="opStage" id="opStage">'
       + '<div class="opPackWrap" id="opPackWrap">' + (res.secret ? '<div class="opSecret">Pochette surprise ! C’était une ' + FT.esc(FT.PACKS[res.type].name) + '</div>' : '')
       + FX.packArt(res.type, 'big' + (best >= 3 ? ' tease r' + best : '')) + '<div class="opHint">Touche la pochette pour l’ouvrir</div></div>'
@@ -206,7 +215,8 @@
   function nextCard() {
     O.k++;
     const stg = $('#opStage');
-    if (O.k >= O.res.pulls.length) { summary(); return; }
+    if (O.k >= O.res.pulls.length) { if (Q) queueNext(); else summary(); return; }
+    const qc = $('#opQ'); if (qc && Q) qc.innerHTML = 'Pochette <b>' + Q.k + '</b> / ' + Q.n + ' · carte ' + (O.k + 1) + ' / ' + O.res.pulls.length;
     const p = O.res.pulls[O.k], c = FT.card(p.id);
     FX.raysOff();
     stg.innerHTML = '<div class="opCount">' + (O.k + 1) + ' / ' + O.res.pulls.length + '</div>'
@@ -252,15 +262,13 @@
     const sk = $('#opSkip'); if (sk) sk.remove();
     if (!O.done) { O.done = true; G.finishOpen(O.res); }
     const more = G.inv(O.res.orig) > 0;
-    const qNext = Q && Q.k < Q.n && G.inv(Q.type) > 0;
     stg.innerHTML = '<div class="opSum"><div class="opSumT">' + FT.esc(FT.PACKS[O.res.type].name) + ' <span class="xpv">+' + O.res.xp + ' XP</span></div><div class="opGrid">'
       + O.res.pulls.map(function (p, k) {
         const c = FT.card(p.id);
         return '<button class="opMini" data-id="' + p.id + '" style="--d:' + (k * 70) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id) }) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
       }).join('') + '</div>'
-      + '<div class="opBtns"><button class="btn" id="opClose">' + (qNext ? 'Arrêter là' : 'Continuer') + '</button>'
-      + (qNext ? '<button class="btn primary" id="opQNext">' + FT.icon('pack') + ' Pochette suivante <span class="cnt">' + (Q.k + 1) + ' / ' + Q.n + '</span></button>'
-        : more ? '<button class="btn primary" id="opAgain">' + FT.icon('pack') + ' Ouvrir la suivante <span class="cnt">' + G.inv(O.res.orig) + '</span></button>' : '') + '</div></div>';
+      + '<div class="opBtns"><button class="btn" id="opClose">Continuer</button>'
+      + (more ? '<button class="btn primary" id="opAgain">' + FT.icon('pack') + ' Ouvrir la suivante <span class="cnt">' + G.inv(O.res.orig) + '</span></button>' : '') + '</div></div>';
     FT.$$('.opMini', stg).forEach(function (b) { b.onclick = function () { FT.UI.cardDetail(b.dataset.id); }; });
     // les cartes encore cachées se dévoilent avec leurs effets
     O.res.pulls.forEach(function (p, k) {
@@ -271,17 +279,67 @@
     $('#opClose').onclick = FX.closeOpen;
     const ag = $('#opAgain');
     if (ag) ag.onclick = function () { const t = O.res.orig; FX.clear(); FX.openPack(t); };
-    const qn = $('#opQNext');
-    if (qn) qn.onclick = function () { Q.k++; FX.clear(); FX.openPack(Q.type, true); };
     FT.UI.flush(900);
   }
-  // ×5 / ×10 : les pochettes s'ouvrent à la suite, chacune avec ses 5 cartes (« Tout révéler » pour aller plus vite)
+  // ×5 / ×10 : les cartes s'enchaînent d'une pochette à l'autre, sans animation de pochette ni récapitulatif entre deux
   FX.openMany = function (type, n) {
     n = Math.min(n, G.inv(type));
     if (n < 1) return;
-    Q = { type: type, n: n, k: 1 };
+    Q = { type: type, n: n, k: 1, pulls: [], xp: 0 };
     FX.openPack(type, true);
   };
+  function packDone() {
+    if (!O || O.done) return;
+    O.done = true; G.finishOpen(O.res);
+    Q.xp += O.res.xp;
+    O.res.pulls.forEach(function (p) { Q.pulls.push(p); });
+  }
+  function queueNext() {
+    packDone();
+    if (Q.k >= Q.n || !G.inv(Q.type)) { manySummary(); return; }
+    const res = G.open(Q.type);
+    if (!res) { manySummary(); return; }
+    Q.k++;
+    O = { res: res, k: -1, flipped: [], best: Math.max.apply(null, res.pulls.map(function (p) { return FT.card(p.id).r; })), type: res.type };
+    nextCard();
+  }
+  // « Tout révéler » : on ouvre d'un coup ce qui reste de la série
+  function revealAll() {
+    packDone();
+    while (Q.k < Q.n && G.inv(Q.type)) {
+      const res = G.open(Q.type);
+      if (!res) break;
+      Q.k++; O = { res: res, k: 0, flipped: [] };
+      packDone();
+    }
+    manySummary();
+  }
+  // récapitulatif de la série : les nouvelles et les plus rares d'abord, 15 cartes au plus à l'écran
+  function manySummary() {
+    FX.raysOff();
+    const sk = $('#opSkip'); if (sk) sk.remove();
+    const qc = $('#opQ'); if (qc) qc.remove();
+    const pulls = Q.pulls.slice(), type = Q.type, n = Q.n, opened = Q.k;
+    const rk = function (p) { const r = FT.card(p.id).r; return r === 7 ? -1 : r; };
+    pulls.sort(function (a, b) { return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || rk(b) - rk(a) || (b.fin || 0) - (a.fin || 0); });
+    const news = pulls.filter(function (p) { return p.isNew; }).length, show = pulls.slice(0, 15), rest = pulls.length - show.length;
+    const best = pulls.slice().sort(function (a, b) { return rk(b) - rk(a); })[0], bc = FT.card(best.id);
+    const more = G.inv(type);
+    $('#opStage').innerHTML = '<div class="opSum"><div class="opSumT">' + opened + ' × ' + FT.esc(FT.PACKS[type].name) + ' <span class="xpv">+' + FT.fmt(Q.xp) + ' XP</span></div>'
+      + '<p class="muted center manyInfo">' + pulls.length + ' cartes · ' + news + ' nouvelle' + (news > 1 ? 's' : '') + ' · la plus rare : <b style="color:' + FT.rar(bc.r).color + '">' + FT.esc(bc.name) + '</b></p>'
+      + '<div class="opGrid many">' + show.map(function (p, k) {
+        return '<button class="opMini" data-id="' + p.id + '" style="--d:' + (k * 40) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id), nofx: true }) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
+      }).join('') + '</div>'
+      + (rest > 0 ? '<p class="muted center sm">… et ' + rest + ' autre' + (rest > 1 ? 's' : '') + ' carte' + (rest > 1 ? 's' : '') + ', à retrouver dans ta collection</p>' : '')
+      + '<div class="opBtns"><button class="btn" id="opClose">Continuer</button>'
+      + (more ? '<button class="btn primary" id="opAgain">' + FT.icon('pack') + ' Encore ×' + Math.min(more, n) + '</button>' : '') + '</div></div>';
+    FT.$$('.opMini').forEach(function (b) { b.onclick = function () { FT.UI.cardDetail(b.dataset.id); }; });
+    $('#opClose').onclick = FX.closeOpen;
+    const ag = $('#opAgain');
+    if (ag) ag.onclick = function () { FX.clear(); FX.openMany(type, Math.min(G.inv(type), n)); };
+    if (bc.r >= 2) S.reveal(bc.r);
+    FT.UI.flush(900);
+  }
   FX.closeOpen = function () {
     const ov = $('#ov');
     FX.clear(); FX.attachBack(null);

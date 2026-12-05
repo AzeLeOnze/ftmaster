@@ -4,6 +4,9 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.10', date: '2026-12-06', quiet: true, items: [
+      'Ouvrir ×5 ou ×10 : plus d’animation de pochette, les cartes se retournent directement l’une après l’autre, d’une pochette à la suivante. À la fin, un récapitulatif avec tes nouvelles cartes et les plus rares (« Tout révéler » pour sauter jusqu’au bout).'
+    ] },
     { v: '0.2.9', date: '2026-12-06', quiet: true, items: [
       'GuessR : le nom de la commune est affiché, et seules les communes de ta collection sont à placer. Une partie libre unique remplace les trois niveaux ; repérer une commune rapporte des écus (un exemplaire de plus au défi du jour).',
       'GuessR se débloque maintenant avec 200 communes dans ta collection.'
