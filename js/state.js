@@ -24,7 +24,7 @@
   FT.PACK_ORDER = ['decouverte', 'montagne', 'littoral', 'outremer', 'villes', 'tricolore'];
   FT.packTypes = function () { return FT.PACK_ORDER.concat(FT.ALBUMS.map(function (a) { return 'a:' + a.id; })); };
   FT.UNLOCK = { quiz: 2, tour: 3, market: 4, exp: 5 };
-  FT.UNLOCK_NAMES = { quiz: 'Quiz & Plus ou Moins', tour: 'Le Grand Tour', market: 'Le Marché', exp: 'Les Escapades', expslot: 'Une escapade de plus' };
+  FT.UNLOCK_NAMES = { quiz: 'Quiz, Plus ou Moins & GuessR', tour: 'Le Grand Tour', market: 'Le Marché', exp: 'Les Escapades', expslot: 'Une escapade de plus' };
 
   // pseudo de départ : [Gentilé]00[5 chiffres], d'après le gentilé d'une commune tirée au hasard (ex. Rennais0061280)
   function gentSingular(g) {
@@ -51,6 +51,7 @@
       inv: { decouverte: 3, villes: 1 }, anchor: Date.now(), secret: [],
       pity: { e: 0, l: 0, m: 0 }, own: {}, fresh: {}, deck: [], setDone: {}, mile: {},
       tour: { best: 0, wins: {} },
+      guess: { best: 0, lastDay: '', lastScore: 0, streak: 0, games: 0, found: 0, share: '' },
       stats: { packs: 0, cards: 0, duelsW: 0, duelsL: 0, duelsD: 0, quiz: 0, quizPerfect: 0, bestStreak: 0, exp: 0, fuse: 0, sold: 0, bought: 0, ecusEarned: 0, firstWinDay: '', streakDay: '', bestQuiz: 0 },
       quests: { day: '', ids: [], prog: {}, done: {}, bonus: false, regs: [] },
       daily: { last: '', streak: 0, idx: 0 },
@@ -584,6 +585,35 @@
   };
   G.tourBest = function () { return st.tour.best; };
   G.tourWins = function (k) { return st.tour.wins[k] || 0; };
+
+  /* ---------- GuessR ---------- */
+  G.guessInfo = function () { return st.guess; };
+  // début de partie : le défi du jour est compté dès qu'il commence (une seule tentative)
+  G.guessStart = function (daily) {
+    if (!daily) return true;
+    const today = FT.dayKey(), yest = FT.dayKey(new Date(Date.now() - 864e5));
+    if (st.guess.lastDay === today) return false;
+    st.guess.streak = st.guess.lastDay === yest ? st.guess.streak + 1 : 1;
+    st.guess.lastDay = today; st.guess.lastScore = 0; st.guess.share = '';
+    G.save(); changed();
+    return true;
+  };
+  G.guessResult = function (o) {
+    const g = st.guess;
+    g.games++; g.found += o.cards.length;
+    st.ecus += o.ecus; st.stats.ecusEarned += o.ecus;
+    let pack = null, best = false;
+    if (o.daily) {
+      g.lastScore = o.score; g.share = o.share || '';
+      if (o.score > g.best) { g.best = o.score; best = true; }
+      if (o.score >= 2500) { pack = 'decouverte'; st.inv.decouverte = Math.min(HARD_MAX, (st.inv.decouverte || 0) + 1); }
+    }
+    o.cards.forEach(function (id) { G.addCard(id, 0, true); });
+    G.save(); changed();
+    G.addXP(o.xp, 'GuessR');
+    checkAch();
+    return { pack: pack, best: best };
+  };
 
   /* ---------- quiz ---------- */
   G.quizResult = function (score, total, ecus, xp) {

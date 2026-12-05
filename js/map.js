@@ -31,7 +31,7 @@
     box.innerHTML = '<canvas class="mapCv"></canvas><div class="mapTip" hidden></div>'
       + '<div class="mapZoom"><button class="iconbtn" data-z="1" aria-label="Zoomer">+</button><button class="iconbtn" data-z="-1" aria-label="Dézoomer">−</button><button class="iconbtn" data-z="0" aria-label="Recentrer">' + FT.icon('compass') + '</button></div>';
     const cv = box.querySelector('canvas'), cx = cv.getContext('2d');
-    V = { box: box, cv: cv, cx: cx, s: 1, tx: 0, ty: 0, W: 0, H: 0, size: 0, ox: 0, oy: 0, only: !!opts.only, hl: opts.highlight || null };
+    V = { box: box, cv: cv, cx: cx, s: 1, tx: 0, ty: 0, W: 0, H: 0, size: 0, ox: 0, oy: 0, only: !!opts.only, hl: opts.highlight || null, guess: opts.guess || null };
     const owned = new Uint8Array(FT.N);   // 0 = non, sinon rareté + 1
     G.ownedIds().forEach(function (id) { const i = FT.idx(id); owned[i] = FT.RAR[i] + 1; });
     V.owned = owned;
@@ -41,9 +41,9 @@
       cv.width = Math.round(V.W * dpr); cv.height = Math.round(V.H * dpr);
       cv.style.width = V.W + 'px'; cv.style.height = V.H + 'px';
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const insetW = V.W > 640 ? 92 : 0;
-      V.size = Math.min(V.W - insetW - 16, V.H - (insetW ? 16 : 86));
-      V.ox = insetW + (V.W - insetW - V.size) / 2; V.oy = insetW ? (V.H - V.size) / 2 : 8;
+      const insetW = V.guess ? 0 : V.W > 640 ? 92 : 0;
+      V.size = Math.max(1, Math.min(V.W - insetW - 16, V.H - (insetW || V.guess ? 16 : 86)));
+      V.ox = insetW + (V.W - insetW - V.size) / 2; V.oy = insetW || V.guess ? (V.H - V.size) / 2 : 8;
       V.insetW = insetW;
       draw();
     }
@@ -56,7 +56,7 @@
     const pts = new Map();
     let drag = null, moved = false, pinch = null;
     cv.addEventListener('pointerdown', function (e) {
-      cv.setPointerCapture(e.pointerId);
+      try { cv.setPointerCapture(e.pointerId); } catch (er) { /* pointeur inconnu : on continue sans capture */ }
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       moved = false;
       if (pts.size === 1) drag = [e.clientX, e.clientY, V.tx, V.ty];
@@ -80,7 +80,7 @@
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
       if (!pts.size) {
-        if (!moved && drag) pick(e);
+        if (!moved && drag) { if (V.guess) tap(e); else pick(e); }
         drag = null;
       }
     }
@@ -159,6 +159,7 @@
       cx.beginPath(); cx.arc(p[0], p[1], R2 * 0.6 * big, 0, Math.PI * 2); cx.fill();
     }
     cx.globalCompositeOperation = 'source-over';
+    if (V.guess) { drawGuess(); return; }
     // encarts d'outre-mer
     cx.font = '600 9px Outfit, sans-serif';
     INS.forEach(function (o, k) {
@@ -188,6 +189,81 @@
     }
   }
   M.draw = draw;
+
+  /* ---------- mode GuessR : une épingle, des repères, la réponse ---------- */
+  function tap(e) {
+    const r = V.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const k = V.size * V.s, px = (x - V.ox - V.tx) / k, py = (y - V.oy - V.ty) / k;
+    if (px < -0.02 || py < -0.02 || px > 1.02 || py > 1.02) return;
+    if (V.guess.onTap) V.guess.onTap([px, py]);
+  }
+  function drawGuess() {
+    const g = V.guess, cx = V.cx, k0 = V.size * V.s, ax = V.ox + V.tx, ay = V.oy + V.ty;
+    const P = function (p) { return [ax + p[0] * k0, ay + p[1] * k0]; };
+    // indice région / département : leurs communes s'allument
+    if (g.glow) {
+      cx.fillStyle = 'rgba(255,200,69,.55)';
+      const d = Math.max(1.4, Math.min(3.4, 1.2 + V.s * 0.2)), hd = d / 2;
+      for (let n = 0; n < g.glow.length; n++) {
+        const i = g.glow[n], x = ax + FT.PX[i] * k0, y = ay + FT.PY[i] * k0;
+        if (x < -2 || y < -2 || x > V.W + 2 || y > V.H + 2) continue;
+        cx.fillRect(x - hd, y - hd, d, d);
+      }
+    }
+    // grandes villes de repère
+    if (g.labels) {
+      cx.font = '600 11px Outfit, sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle';
+      g.labels.forEach(function (i) {
+        const p = P(FT.projI(i));
+        if (p[0] < -40 || p[1] < -10 || p[0] > V.W + 10 || p[1] > V.H + 10) return;
+        cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath(); cx.arc(p[0], p[1], 2.6, 0, Math.PI * 2); cx.fill();
+        const nm = FT.nameOf(i), left = p[0] + 8 + cx.measureText(nm).width > V.W;   // trop près du bord droit : le nom passe à gauche du point
+        cx.textAlign = left ? 'right' : 'left';
+        const tx = left ? p[0] - 5 : p[0] + 5;
+        cx.fillStyle = 'rgba(10,13,44,.7)'; cx.fillText(nm, tx + 1, p[1] + 1);
+        cx.fillStyle = 'rgba(235,238,255,.82)'; cx.fillText(nm, tx, p[1]);
+      });
+    }
+    // la réponse : trait entre l'épingle et la commune
+    if (g.target && g.pin) {
+      const a = P(g.pin), b = P(g.target);
+      cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2; cx.setLineDash([6, 5]);
+      cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); cx.setLineDash([]);
+    }
+    if (g.target) {
+      const b = P(g.target);
+      if (g.radiusKm) {   // zone de repérage
+        const rr = Math.max(1, g.radiusKm / g.kmPerUnit * k0);
+        cx.fillStyle = 'rgba(62,227,154,.12)'; cx.strokeStyle = 'rgba(62,227,154,.6)'; cx.lineWidth = 1.5;
+        cx.beginPath(); cx.arc(b[0], b[1], rr, 0, Math.PI * 2); cx.fill(); cx.stroke();
+      }
+      cx.fillStyle = '#ffc845'; cx.strokeStyle = '#fff'; cx.lineWidth = 2.5;
+      cx.beginPath(); cx.arc(b[0], b[1], 8, 0, Math.PI * 2); cx.fill(); cx.stroke();
+      cx.strokeStyle = 'rgba(255,200,69,.5)'; cx.beginPath(); cx.arc(b[0], b[1], 15, 0, Math.PI * 2); cx.stroke();
+    }
+    if (g.pin) {
+      const a = P(g.pin);
+      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(a[0], a[1] + 1, 6, 2.5, 0, 0, Math.PI * 2); cx.fill();
+      cx.strokeStyle = '#fff'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(a[0], a[1] - 18); cx.stroke();
+      cx.fillStyle = '#ff4f86'; cx.strokeStyle = '#fff'; cx.lineWidth = 2;
+      cx.beginPath(); cx.arc(a[0], a[1] - 22, 7, 0, Math.PI * 2); cx.fill(); cx.stroke();
+    }
+  }
+  M.guessState = function (patch) { if (!V || !V.guess) return; Object.assign(V.guess, patch); draw(); };
+  // cadrer deux points (épingle et réponse) avec une marge
+  M.frame = function (pts) {
+    if (!V || !pts.length) return;
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    const span = Math.max(x1 - x0, y1 - y0, 0.06) * 1.6;
+    V.s = FT.clamp(1 / span, 1, 14);
+    const cxp = (x0 + x1) / 2, cyp = (y0 + y1) / 2;
+    V.tx = V.W / 2 - V.ox - cxp * V.size * V.s;
+    V.ty = V.H / 2 - V.oy - cyp * V.size * V.s;
+    if (V.s === 1) { V.tx = 0; V.ty = 0; }
+    draw();
+  };
+  M.reset = function () { if (!V) return; V.s = 1; V.tx = 0; V.ty = 0; draw(); };
   function pick(e) {
     const r = V.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     let best = null, bd = 14 * 14;

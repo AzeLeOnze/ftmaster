@@ -329,6 +329,13 @@
     FT.PX = PX; FT.PY = PY; FT.OMI = OM;
   }
   FT.projAll = function () { if (!PX) projAll(); };
+  // inverse de la projection (pour le GuessR : un point touché sur la carte → latitude, longitude)
+  FT.PROJ_KM = span * 111.195;   // une unité de la carte projetée, en kilomètres
+  FT.unproj = function (x, y) { return [la1 + offY - y * span, (x * span - offX) / KX + lo0]; };
+  FT.distKm = function (la1_, lo1_, la2, lo2) {
+    const r = Math.PI / 180, a = Math.sin((la2 - la1_) * r / 2), b = Math.sin((lo2 - lo1_) * r / 2);
+    return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a * a + Math.cos(la1_ * r) * Math.cos(la2 * r) * b * b)));
+  };
   FT.projI = function (i) { if (!PX) projAll(); return [PX[i], PY[i]]; };
 
   FT.TOTAL = N;

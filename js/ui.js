@@ -200,7 +200,7 @@
     if (v === 'alb') { const a = FT.album(p.id); return UI.presence('Collection : ' + (a ? a.name : 'une région'), base); }
     if (v === 'set') { const st = FT.SETS[p.id]; return UI.presence('Collection : ' + (st ? (st.code ? st.code + ' ' : '') + st.name : 'une série'), st ? G.setProgress(p.id)[0] + ' / ' + st.cards.length + ' communes' : base); }
     if (v === 'play') return UI.presence('Choisit un mode de jeu', base);
-    if (v === 'tour') return UI.presence('Prépare le Grand Tour', 'Étape ' + Math.min(21, G.tourBest() + 1) + ' sur 21');
+    if (v === 'tour') return UI.presence(G.tourBest() >= 21 ? 'Grand Tour terminé' : 'Prépare le Grand Tour', G.tourBest() >= 21 ? 'Maillot jaune' : 'Étape ' + (G.tourBest() + 1) + ' sur 21');
     if (v === 'deck') return UI.presence('Compose sa délégation', base);
     if (v === 'exp') return UI.presence('Organise des escapades', base);
     if (v === 'market') return UI.presence('Flâne au Marché', fmt(G.ecus()) + ' écus');
@@ -473,9 +473,10 @@
     };
     let h = '<div class="pageHead"><h1>Jouer</h1><p class="muted">Tes communes s’affrontent sur leurs vraies données : habitants, altitude, superficie, densité, position… Un village perché peut battre une métropole !</p></div>';
     h += '<div class="modes">'
-      + mode('tour', 'bike', 'Le Grand Tour', '21 étapes autour de la France, arrivée sur les Champs-Élysées. La Gardienne de la Capitale y garde la carte Paris.', 'tour', 'Étape ' + Math.min(21, G.tourBest() + 1) + ' / 21', '#ffc845')
+      + mode('tour', 'bike', 'Le Grand Tour', '21 étapes autour de la France, arrivée sur les Champs-Élysées. La Gardienne de la Capitale y garde la carte Paris.', 'tour', G.tourBest() >= 21 ? 'Terminé · maillot jaune' : 'Étape ' + (G.tourBest() + 1) + ' / 21', '#ffc845')
       + mode('duel', 'duel', 'Duel libre', 'Cinq manches contre un voyageur de ton niveau. Première victoire du jour : une Pochette Découverte.', null, fmt(G.stats().duelsW) + ' victoires', '#ff4f86')
       + mode('quiz', 'quiz', 'Le Quiz des Communes', '10 questions : départements, gentilés, carte, préfectures, altitudes… Sans-faute : une pochette.', 'quiz', 'Meilleur score : ' + G.stats().bestQuiz + '/10', '#4fb0ff')
+      + mode('guess', 'pin', 'GuessR', 'Une photo, la carte de France : place l’épingle sur la commune. Repère-la à quelques km près et sa carte est à toi.', 'quiz', G.guessInfo().lastDay === FT.dayKey() ? 'Défi du jour fait · ' + fmt(G.guessInfo().lastScore) + ' pts' : 'Défi du jour disponible', '#ff8a3d')
       + mode('pm', 'updown', 'Plus ou Moins', 'Plus ou moins d’habitants ? Enchaîne les bonnes réponses le plus longtemps possible.', 'quiz', 'Record : ' + G.bestStreak(), '#3ee39a')
       + mode('exp', 'compass', 'Escapades', 'Envoie un voyageur dans une région : il revient avec des cartes de là-bas.', 'exp', G.exps().length + ' en cours', '#b77dff')
       + '</div>';
@@ -488,13 +489,14 @@
     $$('[data-mode]', el).forEach(function (b) {
       b.onclick = function () {
         const m = b.dataset.mode;
-        const need = { tour: 'tour', quiz: 'quiz', pm: 'quiz', exp: 'exp' }[m];
+        const need = { tour: 'tour', quiz: 'quiz', pm: 'quiz', guess: 'quiz', exp: 'exp' }[m];
         if (need && !G.unlocked(need)) { lockedToast(need); return; }
         S.click();
         if (m === 'tour') UI.go('tour');
         else if (m === 'duel') FT.Duel.startFree();
         else if (m === 'quiz') FT.Quiz.start();
         else if (m === 'pm') FT.Quiz.startPM();
+        else if (m === 'guess') FT.Guess.open();
         else if (m === 'exp') UI.go('exp');
       };
     });
@@ -531,6 +533,8 @@
     $$('[data-stage]', el).forEach(function (b) {
       b.onclick = function () {
         const n = +b.dataset.stage;
+        if (G.tourBest() >= 21) { UI.toast('Grand Tour terminé : maillot jaune !', 'crown', '#ffc845'); return; }
+        if (n <= G.tourBest()) { UI.toast('Étape ' + n + ' déjà gagnée : en route pour l’étape ' + (G.tourBest() + 1), 'check', '#8784b4'); return; }
         if (n > G.tourBest() + 1) { UI.toast('Termine d’abord l’étape ' + (G.tourBest() + 1), 'lock', '#8784b4'); return; }
         FT.Duel.preview(n);
       };
@@ -659,7 +663,7 @@
           const got = G.buyPacks(t, q);
           if (!got) { UI.toast('Pas assez d’écus', 'coin', '#ff4f6d'); return; }
           S.coin();
-          UI.modal('<h2>' + got + ' × ' + esc(FT.PACKS[t].name) + '</h2><div class="manyPk">' + FT.FX.packArt(t, 'small') + '</div><p class="muted center">Achetées ! Tu peux les ouvrir d’un coup maintenant, ou plus tard depuis l’accueil.</p><div class="mBtns"><button class="btn" data-close>Plus tard</button><button class="btn primary" id="bpOpenN">' + FT.icon('pack') + ' Tout ouvrir</button></div>', { cls: 'small' });
+          UI.modal('<h2>' + got + ' × ' + esc(FT.PACKS[t].name) + '</h2><div class="manyPk">' + FT.FX.packArt(t, 'small') + '</div><p class="muted center">Achetées ! Ouvre-les maintenant, l’une après l’autre, ou plus tard depuis l’accueil.</p><div class="mBtns"><button class="btn" data-close>Plus tard</button><button class="btn primary" id="bpOpenN">' + FT.icon('pack') + ' Les ouvrir</button></div>', { cls: 'small' });
           $('#bpOpenN').onclick = function () { UI.closeModal(); FT.FX.openMany(t, got); };
           UI.refreshSoft();
           return;

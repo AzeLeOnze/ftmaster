@@ -265,7 +265,7 @@
       + (win && rw.pack ? '<span class="pk" style="--pc:' + FT.PACKS[rw.pack].color + '">' + FT.icon('pack') + ' ' + FT.PACKS[rw.pack].name + '</span>' : '')
       + (out.firstWin ? '<span class="pk" style="--pc:#6d8bff">' + FT.icon('gift') + ' Première victoire du jour : +1 Découverte</span>' : '') + '</div>'
       + (paris ? '<div class="parisWin"><p>La Gardienne te remet la clé de la capitale…</p>' + A.card('75056', { fin: 2 }) + '</div>' : '')
-      + '<div class="dEndB">' + (D.mode === 'tour' ? '<button class="btn" id="dBack">Retour au Grand Tour</button>' + (win && D.stage < 21 ? '<button class="btn primary" id="dNextSt">Étape suivante</button>' : '<button class="btn primary" id="dAgain">Rejouer l’étape</button>')
+      + '<div class="dEndB">' + (D.mode === 'tour' ? '<button class="btn' + (win && D.stage === 21 ? ' primary' : '') + '" id="dBack">Retour au Grand Tour</button>' + (win ? (D.stage < 21 ? '<button class="btn primary" id="dNextSt">Étape suivante</button>' : '') : '<button class="btn primary" id="dAgain">Rejouer l’étape</button>')
         : '<button class="btn" id="dBack">Retour</button><button class="btn primary" id="dAgain">Nouveau duel</button>') + '</div>'
       + '</div>';
     if (win && FT.FX) setTimeout(function () { FT.FX.burstAt(innerWidth / 2, innerHeight * 0.3, paris ? 6 : 3); }, 100);
@@ -283,15 +283,15 @@
     Duel.start({ mode: 'free', opp: o });
   };
   Duel.startStage = function (n) {
-    if (n > G.tourBest() + 1) return;
+    if (n !== G.tourBest() + 1 || n > 21) return;
     const o = Duel.stageOpponent(n);
     Duel.start({ mode: 'tour', stage: n, opp: o, crits: o.stage.crits });
   };
   // fiche de l'étape avant le départ
   Duel.preview = function (n) {
     const s = FT.TOUR[n - 1];
-    if (!s || n > G.tourBest() + 1) { FT.UI.go('tour'); return; }
-    const rw = Duel.stageReward(n, G.tourBest() < n);
+    if (!s || n !== G.tourBest() + 1) { FT.UI.go('tour'); return; }
+    const rw = Duel.stageReward(n, true);
     const alb = FT.album(s.alb);
     FT.UI.modal('<div class="stPrev" style="--ac:' + (n === 21 ? '#ffd36b' : alb.color) + '">'
       + '<div class="stNo">Étape ' + n + (s.boss ? ' · <b>' + (n === 21 ? 'Finale' : 'Étape de gala') + '</b>' : '') + '</div>'

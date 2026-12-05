@@ -458,6 +458,8 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 .opHint{color:var(--tx2);font-weight:600;text-align:center;margin-top:16px;animation:hintP 2s ease-in-out infinite}
 @keyframes hintP{50%{opacity:.5}}
 .opSkip{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3}
+.opQ{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:3;font-size:13px;color:var(--tx2);padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.opQ b{color:var(--tx);font-family:var(--disp)}
 .opCount{font:700 14px/1 var(--disp);color:var(--tx3);margin-bottom:14px;letter-spacing:.1em}
 .opFocus{position:relative;width:min(440px,76vw,58vh);display:flex;flex-direction:column;align-items:center}
 .opFocus.aura::before{content:"";position:absolute;inset:-12%;border-radius:30%;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 55%,transparent),transparent 65%);filter:blur(10px);animation:tease 1.4s ease-in-out infinite;z-index:-1}
@@ -744,6 +746,83 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 .rkN.m3{color:#f0a56b}
 .rkGap{text-align:center;color:var(--tx3)}
 .meTag{font-weight:500;font-size:13px}
+.gsRule{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(62,227,154,.08);border:1px solid rgba(62,227,154,.25);font-size:14px;color:var(--tx2)}
+.gsRule .ic{flex:none;color:var(--mint);margin-top:2px}
+.gsDaily{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;margin:14px 0 18px;background:linear-gradient(135deg,rgba(255,138,61,.22),rgba(255,255,255,.03) 70%);border:1px solid rgba(255,138,61,.45)}
+.gsDaily>.ic{width:26px;height:26px;flex:none;color:#ffb27d}
+.gsDaily>div{flex:1;min-width:0}
+.gsDaily b{display:block;font-family:var(--disp)}
+.gsDaily small{color:var(--tx2);font-size:13px;line-height:1.35}
+.gsDaily small b{display:inline;font-family:inherit;color:var(--tx)}
+.gsDaily.done{background:rgba(255,255,255,.04);border-color:var(--line)}
+.sec.sm{font-size:15px;margin:0 0 8px}
+.gsTiers{display:grid;gap:8px}
+.gsTier{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;text-align:left;color:var(--tx);cursor:pointer;background:linear-gradient(135deg,color-mix(in srgb,var(--mc) 16%,transparent),rgba(255,255,255,.03) 70%);border:1px solid color-mix(in srgb,var(--mc) 35%,var(--line))}
+.gsTier:hover{border-color:var(--mc)}
+.gsTier .mIc{width:40px;height:40px;border-radius:12px}
+.gsTier b{display:block;font-family:var(--disp);font-size:14.5px}
+.gsTier small{color:var(--tx2);font-size:12.5px}
+.gsWrap{display:flex;flex-direction:column;height:100%;max-width:1280px;margin:0 auto;padding:10px 14px 12px}
+.gsTop{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.gsRound{flex:1;font-weight:600;color:var(--tx2);font-size:14px}
+.gsRound b{color:var(--tx);font-family:var(--disp)}
+.gsTot{font-size:14px;color:var(--tx2)}
+.gsTot b{font:800 20px/1 var(--disp);color:var(--gold)}
+.gsTime{margin:0 0 10px}
+.gsBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr);gap:14px}
+.gsSide{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto}
+.gsImg{position:relative;border-radius:16px;overflow:hidden;background:#0b0e30;border:1px solid var(--line);aspect-ratio:4/3;flex:none}
+.gsImg img,.gsImg .scene{display:block;width:100%;height:100%;object-fit:cover}
+.gsImg.big{position:fixed;inset:12px;z-index:5;aspect-ratio:auto;background:#05061a}
+.gsImg.big img{object-fit:contain}
+.gsZoom{position:absolute;right:8px;bottom:8px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:rgba(5,6,22,.65);color:#fff;cursor:pointer}
+.gsClues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gsMax{grid-column:1/-1;font-size:13px;color:var(--tx2)}
+.gsMax b{color:var(--gold)}
+.gsClue{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:11px;text-align:left;color:var(--tx);font:inherit;background:rgba(255,255,255,.05);border:1px solid var(--line);cursor:pointer;min-width:0}
+.gsClue .ic{flex:none;width:18px;height:18px;color:var(--tx3)}
+.gsClue span{min-width:0}
+.gsClue small{display:block;font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+.gsClue b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.gsClue b{color:#ffb27d}
+button.gsClue:hover:not(:disabled){border-color:#ff8a3d}
+.gsClue:disabled{opacity:.4;cursor:default}
+.gsClue.on{background:rgba(255,200,69,.1);border-color:rgba(255,200,69,.35)}
+.gsClue.on .ic{color:var(--gold)}
+.gsMapCol{display:flex;flex-direction:column;gap:8px;min-height:0}
+.gsMap{position:relative;flex:1;min-height:300px;border-radius:16px;overflow:hidden;background:rgba(8,10,36,.75);border:1px solid var(--line);touch-action:none}
+.gsMap .mapCv{cursor:crosshair}
+.gsAct{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gsRes{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:6px 0}
+.gsResT{font:800 30px/1.1 var(--disp)}
+.gsRes.spot .gsResT{color:var(--mint)} .gsRes.good .gsResT{color:var(--gold)} .gsRes.bad .gsResT{color:var(--tx2)}
+.gsResD{font-size:16px;color:var(--tx2)}
+.gsResD b{color:var(--tx)}
+.gsWin{font-weight:700;color:var(--mint);display:flex;gap:6px;align-items:center}
+.gsWin.off{color:var(--tx3);font-weight:500}
+.gsResCard{width:min(210px,56vw);cursor:pointer;margin-top:4px}
+.gsCredit{font-size:11.5px;color:var(--tx3);margin:0;word-break:break-word}
+.gsRecap .rl{grid-template-columns:26px 1fr auto auto 54px}
+.gsRecap .rl span.gsE{display:inline;font-size:16px}
+.gsRecap .rl small{color:var(--tx3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dEndS small{font-size:22px;color:var(--tx3)}
+.gsWon{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.gsWon .gItem{width:120px}
+@media (max-width:820px){
+  .gsWrap{padding:8px 10px 10px}
+  .gsBody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px}
+  .gsSide{overflow:visible}
+  .gsImg{aspect-ratio:auto;height:22vh}
+  .gsClues{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gsClue{padding:6px 8px}.gsClue .ic{display:none}
+  .gsMap{min-height:230px}
+  .gsAct .muted{font-size:12px;flex:1;min-width:0}
+  .gsClues{gap:5px}.gsMax{font-size:12px}
+  .gsClue b{white-space:normal;font-size:12.5px;line-height:1.2}
+  .gsResT{font-size:24px}
+  .gsResCard{display:none}
+  .gsRecap .rl{grid-template-columns:24px 1fr auto 46px}.gsRecap .rl small{display:none}
+}
 #foot{max-width:1180px;margin:34px auto 0;padding:14px 16px 4px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;font-size:12px;color:var(--tx3);opacity:.8}
 #foot button,#foot a{background:none;border:0;padding:4px 0;color:inherit;font:inherit;cursor:pointer;text-decoration:none}
 #foot button:hover,#foot a:hover{color:var(--tx);text-decoration:underline}
@@ -874,20 +953,21 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 <div id="toasts" aria-live="polite"></div>
 <canvas id="fxc"></canvas>
 
-<script src="js/data.js?v=0.2.7"></script>
-<script src="js/core.js?v=0.2.7"></script>
-<script src="js/catalog.js?v=0.2.7"></script>
-<script src="js/art.js?v=0.2.7"></script>
-<script src="js/state.js?v=0.2.7"></script>
-<script src="js/fx.js?v=0.2.7"></script>
-<script src="js/duel.js?v=0.2.7"></script>
-<script src="js/quiz.js?v=0.2.7"></script>
-<script src="js/map.js?v=0.2.7"></script>
-<script src="js/firebase-config.js?v=0.2.7"></script>
-<script src="js/social.js?v=0.2.7"></script>
-<script src="js/ui.js?v=0.2.7"></script>
-<script src="js/legal.js?v=0.2.7"></script>
-<script src="js/main.js?v=0.2.7"></script>
+<script src="js/data.js?v=0.2.8"></script>
+<script src="js/core.js?v=0.2.8"></script>
+<script src="js/catalog.js?v=0.2.8"></script>
+<script src="js/art.js?v=0.2.8"></script>
+<script src="js/state.js?v=0.2.8"></script>
+<script src="js/fx.js?v=0.2.8"></script>
+<script src="js/duel.js?v=0.2.8"></script>
+<script src="js/quiz.js?v=0.2.8"></script>
+<script src="js/map.js?v=0.2.8"></script>
+<script src="js/guess.js?v=0.2.8"></script>
+<script src="js/firebase-config.js?v=0.2.8"></script>
+<script src="js/social.js?v=0.2.8"></script>
+<script src="js/ui.js?v=0.2.8"></script>
+<script src="js/legal.js?v=0.2.8"></script>
+<script src="js/main.js?v=0.2.8"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 </script></body>

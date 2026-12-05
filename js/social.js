@@ -58,7 +58,8 @@
     { id: 'duels', name: 'Duels', icon: 'duel', desc: 'Duels gagnés', val: function (p) { return p.s.duels; }, fmt: function (v) { return FT.fmt(v); } },
     { id: 'deps', name: 'Départements', icon: 'flag', desc: 'Départements complets', val: function (p) { return p.s.deps; }, fmt: function (v) { return FT.fmt(v); } },
     { id: 'pm', name: 'Plus ou Moins', icon: 'updown', desc: 'Meilleure série', val: function (p) { return p.s.pm; }, fmt: function (v) { return FT.fmt(v); } },
-    { id: 'quiz', name: 'Quiz', icon: 'quiz', desc: 'Quiz réussis à 10/10', val: function (p) { return p.s.quiz * 100 + p.s.quizBest; }, fmt: function (v, p) { return p.s.quiz + ' × 10/10'; } }
+    { id: 'quiz', name: 'Quiz', icon: 'quiz', desc: 'Quiz réussis à 10/10', val: function (p) { return p.s.quiz * 100 + p.s.quizBest; }, fmt: function (v, p) { return p.s.quiz + ' × 10/10'; } },
+    { id: 'guess', name: 'GuessR', icon: 'pin', desc: 'Meilleur défi du jour', val: function (p) { return p.s.guess || 0; }, fmt: function (v) { return FT.fmt(v) + ' pts'; } }
   ];
   const rankOf = function (cat) { return FT.RANKS.filter(function (r) { return r.id === cat; })[0] || FT.RANKS[0]; };
 
@@ -70,7 +71,7 @@
       v: 3, name: G.name(), nameLc: FT.norm(G.name()), av: pr.av, col: pr.col | 0, hasPhoto: !!pr.photo,
       show: pr.show.map(function (id) { return { id: id, lv: G.lv(id), fin: G.bestFin(id) }; }),
       lv: xi.level, xp: G.raw().xp, title: G.title(),
-      s: { score: G.prestige(), cards: G.distinct(), tour: G.tourBest(), tourW: tourW, duels: st.duelsW, deps: G.setsDone('dep'), pm: st.bestStreak, quiz: st.quizPerfect, quizBest: st.bestQuiz, ach: FT.ACH.filter(function (a) { return G.achDone(a.id); }).length },
+      s: { score: G.prestige(), cards: G.distinct(), tour: G.tourBest(), tourW: tourW, duels: st.duelsW, deps: G.setsDone('dep'), pm: st.bestStreak, quiz: st.quizPerfect, quizBest: st.bestQuiz, guess: G.guessInfo().best, ach: FT.ACH.filter(function (a) { return G.achDone(a.id); }).length },
       friends: G.social().friends.slice(), declined: G.social().declined.slice()
     };
     d.rk = {};   // valeurs de tri du classement (un champ par catégorie, pour les requêtes Firestore)
@@ -87,7 +88,7 @@
     return {
       id: id, name: String(d.name || 'Voyageur').slice(0, 24), av: String(d.av || ''), col: n(d.col) % FT.AV_COLORS.length, hasPhoto: !!d.hasPhoto,
       show: show, lv: FT.clamp(n(d.lv) || 1, 1, 100), xp: n(d.xp), title: String(d.title || '').slice(0, 40),
-      s: { score: n(s.score), cards: Math.min(n(s.cards), FT.N), tour: Math.min(n(s.tour), 21), tourW: n(s.tourW), duels: n(s.duels), deps: Math.min(n(s.deps), 106), pm: n(s.pm), quiz: n(s.quiz), quizBest: Math.min(n(s.quizBest), 10), ach: n(s.ach) },
+      s: { score: n(s.score), cards: Math.min(n(s.cards), FT.N), tour: Math.min(n(s.tour), 21), tourW: n(s.tourW), duels: n(s.duels), deps: Math.min(n(s.deps), 106), pm: n(s.pm), quiz: n(s.quiz), quizBest: Math.min(n(s.quizBest), 10), guess: Math.min(n(s.guess), 5000), ach: n(s.ach) },
       v: n(d.v),
       friends: (Array.isArray(d.friends) ? d.friends : []).filter(function (x) { return typeof x === 'string'; }),
       declined: (Array.isArray(d.declined) ? d.declined : []).filter(function (x) { return typeof x === 'string'; }),
