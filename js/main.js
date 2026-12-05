@@ -4,6 +4,10 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.9', date: '2026-12-06', quiet: true, items: [
+      'GuessR : le nom de la commune est affiché, et seules les communes de ta collection sont à placer. Une partie libre unique remplace les trois niveaux ; repérer une commune rapporte des écus (un exemplaire de plus au défi du jour).',
+      'GuessR se débloque maintenant avec 200 communes dans ta collection.'
+    ] },
     { v: '0.2.8', date: '2026-12-06', items: [
       'Nouveau jeu : GuessR ! Une photo, la carte de France : place ton épingle sur la commune. 5 manches de 45 secondes, jusqu’à 1 000 points par manche, des indices à acheter (nom, habitants, altitude, région, département). Repère une commune à quelques kilomètres près et sa carte est à toi.',
       'Défi du jour GuessR : les 5 mêmes communes pour tout le monde, une seule tentative, une pochette dès 2 500 points, un résultat à partager et un nouveau classement.',
@@ -86,7 +90,7 @@
     const h = location.hash.slice(1);
     UI.go(['home', 'col', 'play', 'tour', 'deck', 'exp', 'market', 'profile'].indexOf(h) >= 0 ? h : 'home');
     if (G.isNewPlayer() && !G.seenVersion()) setTimeout(UI.firstRun, 50);   // après le démarrage des amis (Social.init)
-    else if (G.seenVersion() && G.seenVersion() !== FT.VERSION) setTimeout(UI.notes, 400);
+    else if (G.seenVersion() && G.seenVersion() !== FT.VERSION && !(FT.PATCHNOTES[0] && FT.PATCHNOTES[0].quiet)) setTimeout(UI.notes, 400);   // mise à jour discrète : pas de fenêtre
     G.setSeenVersion(FT.VERSION);
     G.checkAch();
     setInterval(UI.tick, 1000);

@@ -493,6 +493,13 @@
   UI.refreshSoft = function () { const y = window.scrollY; const el = $('#view'); el.innerHTML = (VIEWS[cur.v] || VIEWS.home)(cur.p); if (AFTER[cur.v] && cur.v !== 'col') AFTER[cur.v](cur.p, el); $$('[data-go]', el).forEach(function (b) { b.addEventListener('click', function () { UI.go(b.dataset.go, b.dataset.p ? JSON.parse(b.dataset.p) : {}); }); }); bindCards(el); header(); window.scrollTo(0, y); };
 
   /* ---------- jouer ---------- */
+  // GuessR : se débloque avec 200 communes dans la collection (pas avec le niveau)
+  function guessTile() {
+    const ok = FT.Guess.unlocked(), n = G.distinct(), inf = G.guessInfo();
+    return '<button class="mode' + (ok ? '' : ' locked') + '" data-mode="guess" style="--mc:#ff8a3d"><span class="mIc">' + FT.icon(ok ? 'pin' : 'lock') + '</span><div><b>GuessR</b><small>'
+      + (ok ? 'Le nom et la photo d’une de tes communes : place l’épingle sur la carte de France, au kilomètre près.' : 'Se débloque avec ' + FT.Guess.NEED + ' communes dans ta collection')
+      + '</small><span class="mEx">' + (ok ? (inf.lastDay === FT.dayKey() ? 'Défi du jour fait · ' + fmt(inf.lastScore) + ' pts' : 'Défi du jour disponible') : fmt(n) + ' / ' + FT.Guess.NEED + ' communes') + '</span></div></button>';
+  }
   VIEWS.play = function () {
     const lv = G.level(), deck = G.deck();
     const mode = function (id, ic, title, desc, lock, extra, color) {
@@ -504,7 +511,7 @@
       + mode('tour', 'bike', 'Le Grand Tour', '21 étapes autour de la France, arrivée sur les Champs-Élysées. La Gardienne de la Capitale y garde la carte Paris.', 'tour', G.tourBest() >= 21 ? 'Terminé · maillot jaune' : 'Étape ' + (G.tourBest() + 1) + ' / 21', '#ffc845')
       + mode('duel', 'duel', 'Duel libre', 'Cinq manches contre un voyageur de ton niveau. Première victoire du jour : une Pochette Découverte.', null, fmt(G.stats().duelsW) + ' victoires', '#ff4f86')
       + mode('quiz', 'quiz', 'Le Quiz des Communes', '10 questions : départements, gentilés, carte, préfectures, altitudes… Sans-faute : une pochette.', 'quiz', 'Meilleur score : ' + G.stats().bestQuiz + '/10', '#4fb0ff')
-      + mode('guess', 'pin', 'GuessR', 'Une photo, la carte de France : place l’épingle sur la commune. Repère-la à quelques km près et sa carte est à toi.', 'quiz', G.guessInfo().lastDay === FT.dayKey() ? 'Défi du jour fait · ' + fmt(G.guessInfo().lastScore) + ' pts' : 'Défi du jour disponible', '#ff8a3d')
+      + guessTile()
       + mode('pm', 'updown', 'Plus ou Moins', 'Plus ou moins d’habitants ? Enchaîne les bonnes réponses le plus longtemps possible.', 'quiz', 'Record : ' + G.bestStreak(), '#3ee39a')
       + mode('exp', 'compass', 'Escapades', 'Envoie un voyageur dans une région : il revient avec des cartes de là-bas.', 'exp', G.exps().length + ' en cours', '#b77dff')
       + '</div>';
@@ -517,7 +524,7 @@
     $$('[data-mode]', el).forEach(function (b) {
       b.onclick = function () {
         const m = b.dataset.mode;
-        const need = { tour: 'tour', quiz: 'quiz', pm: 'quiz', guess: 'quiz', exp: 'exp' }[m];
+        const need = { tour: 'tour', quiz: 'quiz', pm: 'quiz', exp: 'exp' }[m];
         if (need && !G.unlocked(need)) { lockedToast(need); return; }
         S.click();
         if (m === 'tour') UI.go('tour');

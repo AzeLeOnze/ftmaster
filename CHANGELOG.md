@@ -1,5 +1,11 @@
 # FTMaster — journal des versions
 
+## 0.2.9 — 6 décembre 2026 (mise à jour discrète)
+
+- GuessR : nom de la commune affiché (« Où est … ? », plus d'indice Nom) ; tirage seulement parmi les communes possédées (métropole et Corse, photos sans indice de réponse en priorité) ; une seule partie libre (gains ×1,3, +25 écus par commune repérée) ; défi du jour tiré dans la collection du joueur (exemplaire en plus si repérée).
+- GuessR se débloque avec 200 communes possédées (`FT.Guess.NEED`), plus au niveau 2.
+- `quiet: true` dans `FT.PATCHNOTES` : la fenêtre des nouveautés ne s'ouvre pas toute seule.
+
 ## 0.2.8 — 6 décembre 2026
 
 - GuessR (`js/guess.js`) : photo Wikipédia de la commune, carte de France interactive (mode `guess` de `FT.MapView`, épingle, grandes villes de repère, zone de repérage), 5 manches de 45 s, score `1000 × e^(−d/150)` réduit par les indices (nom −15 %, habitants −10 %, altitude −10 %, région −25 %, département −25 %). Repérage (8 / 12 / 15 km selon Villes / Bourgs / Villages) : carte gagnée (nouvelle et jusqu'à Rare en partie libre, exemplaire en plus au défi). Défi du jour tiré avec `FT.rng('guessr:' + jour)`, une tentative, pochette dès 2 500 points, texte à partager, classement « GuessR » (`s.guess`, `rk.guess`). `FT.unproj`, `FT.distKm`, `FT.PROJ_KM`.

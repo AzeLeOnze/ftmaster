@@ -24,7 +24,7 @@
   FT.PACK_ORDER = ['decouverte', 'montagne', 'littoral', 'outremer', 'villes', 'tricolore'];
   FT.packTypes = function () { return FT.PACK_ORDER.concat(FT.ALBUMS.map(function (a) { return 'a:' + a.id; })); };
   FT.UNLOCK = { quiz: 2, tour: 3, market: 4, exp: 5 };
-  FT.UNLOCK_NAMES = { quiz: 'Quiz, Plus ou Moins & GuessR', tour: 'Le Grand Tour', market: 'Le Marché', exp: 'Les Escapades', expslot: 'Une escapade de plus' };
+  FT.UNLOCK_NAMES = { quiz: 'Quiz & Plus ou Moins', tour: 'Le Grand Tour', market: 'Le Marché', exp: 'Les Escapades', expslot: 'Une escapade de plus' };
 
   // pseudo de départ : [Gentilé]00[5 chiffres], d'après le gentilé d'une commune tirée au hasard (ex. Rennais0061280)
   function gentSingular(g) {
