@@ -1,5 +1,9 @@
 # FTMaster — journal des versions
 
+## 0.2.11 — 6 décembre 2026 (mise à jour discrète)
+
+- Site : boutons de téléchargement sans `target="_blank"` (téléchargement dans le même onglet), bouton « Windows (.zip) » (`FTMaster-windows.zip` joint à chaque release) et lien vers la page de la dernière release.
+
 ## 0.2.10 — 6 décembre 2026 (mise à jour discrète)
 
 - Ouverture ×5 / ×10 : plus de pochette à déchirer ni de récapitulatif entre deux pochettes ; les cartes s'enchaînent (`queueNext`), compteur « Pochette k / n · carte j / 5 », « Tout révéler » ouvre le reste d'un coup (`revealAll`), récapitulatif final limité à 15 cartes (nouvelles puis plus rares, `manySummary`).

@@ -4,6 +4,9 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.11', date: '2026-12-06', quiet: true, items: [
+      'Téléchargement de la version Windows depuis le site : il se fait dans le même onglet, avec en plus une version .zip (moins souvent bloquée par les navigateurs) et un lien vers la page de téléchargement GitHub.'
+    ] },
     { v: '0.2.10', date: '2026-12-06', quiet: true, items: [
       'Ouvrir ×5 ou ×10 : plus d’animation de pochette, les cartes se retournent directement l’une après l’autre, d’une pochette à la suivante. À la fin, un récapitulatif avec tes nouvelles cartes et les plus rares (« Tout révéler » pour sauter jusqu’au bout).'
     ] },

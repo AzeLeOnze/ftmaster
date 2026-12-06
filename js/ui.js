@@ -169,6 +169,8 @@
   UI.WIN_URL = 'https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster.exe';
   UI.inExe = function () { return location.hostname === 'jeu.ftmaster'; };
   UI.LINUX_URL = 'https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster-linux.run';
+  UI.ZIP_URL = 'https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster-windows.zip';   // même exe dans un zip : moins souvent bloqué par les navigateurs
+  UI.RELEASE_URL = 'https://github.com/AzeLeOnze/ftmaster/releases/latest';
   UI.inApp = function () { return UI.inExe() || !!window.FT_APP; };   // l'exe Windows ou l'application Linux
   const HELP_WIN = 'Le fichier n’est pas signé : si ton navigateur t’avertit, choisis « Conserver » ; au lancement, Windows peut afficher « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires » puis « Exécuter quand même ».';
   // dans l'exe ou l'application Linux : rien à télécharger… sauf si une version plus récente est sortie
@@ -182,9 +184,12 @@
       return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster ' + FT.VERSION + (UI.updChecked ? ' · à jour' : '') + '</b><small>' + (UI.updChecked ? 'Tu as la dernière version.' : 'Le jeu vérifie au démarrage si une nouvelle version est sortie.') + ' Tu peux aussi la télécharger à nouveau.</small></div>'
         + '<span class="dlBtns"><a class="btn" href="' + url + '" target="_blank" rel="noopener">' + FT.icon('download') + ' ' + (linux ? 'Linux' : 'Windows') + '</a></span></section>';
     }
-    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster sur ton ordinateur</b><small>Le jeu dans sa propre fenêtre, avec ton statut Discord. Un seul fichier, sans installation.</small><small class="dlHelp">' + HELP_WIN + '</small></div>'
-      + '<span class="dlBtns"><a class="btn primary" href="' + UI.WIN_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Windows</a>'
-      + '<a class="btn" href="' + UI.LINUX_URL + '" target="_blank" rel="noopener">' + FT.icon('download') + ' Linux</a></span></section>';
+    // sur le site : téléchargement dans le même onglet (un nouvel onglet fait échouer le téléchargement dans certains navigateurs)
+    return '<section class="panel winDl"><span class="winIc">' + FT.logo(46) + '</span><div><b>FTMaster sur ton ordinateur</b><small>Le jeu dans sa propre fenêtre, avec ton statut Discord. Un seul fichier, sans installation.</small><small class="dlHelp">' + HELP_WIN
+      + ' Si le .exe est bloqué, prends le <b>.zip</b> (clic droit › Extraire tout, puis lance FTMaster.exe), ou passe par la <a href="' + UI.RELEASE_URL + '" target="_blank" rel="noopener">page de téléchargement GitHub</a>.</small></div>'
+      + '<span class="dlBtns"><a class="btn primary" href="' + UI.WIN_URL + '" download="FTMaster.exe">' + FT.icon('download') + ' Windows</a>'
+      + '<a class="btn" href="' + UI.ZIP_URL + '" download="FTMaster-windows.zip">' + FT.icon('download') + ' Windows (.zip)</a>'
+      + '<a class="btn" href="' + UI.LINUX_URL + '" download="FTMaster-linux.run">' + FT.icon('download') + ' Linux</a></span></section>';
   }
   // l'exe et l'application Linux ne se mettent pas à jour tout seuls : on demande à GitHub la dernière version publiée
   const vnum = function (v) { return String(v || '').replace(/^v/, '').split('.').map(function (x) { return +x || 0; }); };

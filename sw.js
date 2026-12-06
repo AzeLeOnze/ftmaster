@@ -1,5 +1,5 @@
-// FTMaster 0.2.10 : cache hors ligne. Fabrication 20261206-003838 (change à chaque fois, pour que les mises à jour arrivent).
-const VERSION = 'ftmaster-20261206-003838';
+// FTMaster 0.2.11 : cache hors ligne. Fabrication 20261206-012338 (change à chaque fois, pour que les mises à jour arrivent).
+const VERSION = 'ftmaster-20261206-012338';
 const FONTS = 'ftmaster-fonts';
 const SHELL = [
   './',
@@ -9,21 +9,21 @@ const SHELL = [
   './icons/icon-512.png?v=1',
   './icons/icon-maskable-512.png?v=1',
   './icons/apple-touch-icon.png?v=1',
-  './js/data.js?v=0.2.10',
-  './js/core.js?v=0.2.10',
-  './js/catalog.js?v=0.2.10',
-  './js/art.js?v=0.2.10',
-  './js/state.js?v=0.2.10',
-  './js/fx.js?v=0.2.10',
-  './js/duel.js?v=0.2.10',
-  './js/quiz.js?v=0.2.10',
-  './js/map.js?v=0.2.10',
-  './js/guess.js?v=0.2.10',
-  './js/firebase-config.js?v=0.2.10',
-  './js/social.js?v=0.2.10',
-  './js/ui.js?v=0.2.10',
-  './js/legal.js?v=0.2.10',
-  './js/main.js?v=0.2.10'
+  './js/data.js?v=0.2.11',
+  './js/core.js?v=0.2.11',
+  './js/catalog.js?v=0.2.11',
+  './js/art.js?v=0.2.11',
+  './js/state.js?v=0.2.11',
+  './js/fx.js?v=0.2.11',
+  './js/duel.js?v=0.2.11',
+  './js/quiz.js?v=0.2.11',
+  './js/map.js?v=0.2.11',
+  './js/guess.js?v=0.2.11',
+  './js/firebase-config.js?v=0.2.11',
+  './js/social.js?v=0.2.11',
+  './js/ui.js?v=0.2.11',
+  './js/legal.js?v=0.2.11',
+  './js/main.js?v=0.2.11'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -1,10 +1,10 @@
 # FTMaster
 
-FrenchTownMaster, par Aze Le Onze : les 34 953 communes de France en cartes à collectionner. Version 0.2.10.
+FrenchTownMaster, par Aze Le Onze : les 34 953 communes de France en cartes à collectionner. Version 0.2.11.
 
 **Jouer : https://azeleonze.github.io/ftmaster/**
 
-**Version Windows : [FTMaster.exe](https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster.exe)** (Windows 10 et 11, un seul fichier, hors ligne ; Windows peut demander une confirmation au premier lancement car le fichier n'est pas signé).
+**Version Windows : [FTMaster.exe](https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster.exe)** (ou [FTMaster-windows.zip](https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster-windows.zip) si ton navigateur bloque le .exe) (Windows 10 et 11, un seul fichier, hors ligne ; Windows peut demander une confirmation au premier lancement car le fichier n'est pas signé).
 
 **Version Linux : [FTMaster-linux.run](https://github.com/AzeLeOnze/ftmaster/releases/latest/download/FTMaster-linux.run)** (rends-le exécutable avec chmod +x FTMaster-linux.run, puis lance-le ; il faut Python 3 et, pour une vraie fenêtre d'application, un navigateur de la famille Chromium).
 
