@@ -687,7 +687,11 @@
       return '<div class="shopPack">' + FT.FX.packArt(t, 'small') + '<div><b>' + P.name + '</b><small>' + esc(P.desc) + '</small><div class="buyRow">' + [1, 5, 10].map(function (q) {
         return '<button class="btn ' + (q === 1 ? 'gold' : '') + ' sm" data-bp="' + t + '" data-q="' + q + '"' + (G.ecus() < P.price * q ? ' disabled' : '') + '>' + (q > 1 ? '<span class="bq">×' + q + '</span>' : '') + FT.icon('coin') + fmt(P.price * q) + '</button>';
       }).join('') + '</div></div></div>';
-    }).join('') + '</div><h2 class="sec">Pochettes régionales <small class="muted">· 450 écus</small></h2><div class="destGrid">' + FT.ALBUMS.map(function (a) { return '<button class="dest" style="--ac:' + a.color + '" data-bp="a:' + a.id + '"' + (G.ecus() < 450 ? ' disabled' : '') + '>' + FT.icon(a.icon) + '<span>' + esc(a.name) + '</span></button>'; }).join('') + '</div></section>';
+    }).join('') + '</div><h2 class="sec">Pochettes régionales <small class="muted">· 450 écus</small></h2><div class="destGrid">' + FT.ALBUMS.map(function (a) {
+      const t = 'a:' + a.id, price = FT.PACKS[t].price;
+      return '<div class="destCell"><button class="dest" style="--ac:' + a.color + '" data-bp="' + t + '"' + (G.ecus() < price ? ' disabled' : '') + '>' + FT.icon(a.icon) + '<span>' + esc(a.name) + '</span></button>'
+        + '<div class="destQ">' + [5, 10].map(function (q) { return '<button class="btn sm" data-bp="' + t + '" data-q="' + q + '"' + (G.ecus() < price * q ? ' disabled' : '') + '><span class="bq">×' + q + '</span>' + FT.icon('coin') + fmt(price * q) + '</button>'; }).join('') + '</div></div>';
+    }).join('') + '</div></section>';
     const s1 = G.sellPlan('surplus'), s2 = G.sellPlan('all');
     h += '<section class="panel"><h2 class="sec">' + FT.icon('sell') + ' Vendre les doublons</h2><div class="sellRow"><div><b>Garder de quoi faire rayonner</b><small>Garde assez d’exemplaires pour monter chaque carte au niveau 5 et vend le reste : ' + s1.copies + ' exemplaire' + (s1.copies > 1 ? 's' : '') + '.</small></div><button class="btn sm" data-sell="surplus"' + (s1.copies ? '' : ' disabled') + '>+' + fmt(s1.ecus) + ' écus</button></div>'
       + '<div class="sellRow"><div><b>Ne garder qu’un exemplaire</b><small>Vend tous les doublons : ' + s2.copies + ' exemplaire' + (s2.copies > 1 ? 's' : '') + '.</small></div><button class="btn sm ghost" data-sell="all"' + (s2.copies ? '' : ' disabled') + '>+' + fmt(s2.ecus) + ' écus</button></div>'

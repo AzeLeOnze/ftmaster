@@ -4,6 +4,9 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.12', date: '2026-12-15', quiet: true, items: [
+      'Marché : les pochettes régionales s’achètent aussi par 5 et par 10.'
+    ] },
     { v: '0.2.11', date: '2026-12-06', quiet: true, items: [
       'Téléchargement de la version Windows depuis le site : il se fait dans le même onglet, avec en plus une version .zip (moins souvent bloquée par les navigateurs) et un lien vers la page de téléchargement GitHub.'
     ] },

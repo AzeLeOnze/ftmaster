@@ -1,5 +1,9 @@
 # FTMaster — journal des versions
 
+## 0.2.12 — 15 décembre 2026 (mise à jour discrète)
+
+- Marché : boutons ×5 / ×10 sous chaque pochette régionale (même chemin que les autres pochettes : `G.buyPacks`, `FX.openMany`).
+
 ## 0.2.11 — 6 décembre 2026 (mise à jour discrète)
 
 - Site : boutons de téléchargement sans `target="_blank"` (téléchargement dans le même onglet), bouton « Windows (.zip) » (`FTMaster-windows.zip` joint à chaque release) et lien vers la page de la dernière release.
