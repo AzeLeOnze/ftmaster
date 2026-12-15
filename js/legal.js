@@ -51,6 +51,7 @@
         return '<p><b>FTMaster</b> (FrenchTownMaster) — © 2026 Aze Le Onze. Version ' + esc(FT.VERSION) + '.</p><ul>'
           + '<li>Populations légales et données des communes : ' + a('https://www.data.gouv.fr/fr/datasets/communes-et-villes-de-france-en-csv-excel-json-parquet-et-feather/', 'data.gouv.fr') + ' (INSEE, Licence Ouverte 2.0) et ' + a('https://geo.api.gouv.fr/', 'geo.api.gouv.fr') + '.</li>'
           + '<li>Photos : ' + a('https://commons.wikimedia.org/', 'Wikimedia Commons') + ' et Wikipédia, licences libres ; crédit de chaque photo dans la fiche de sa commune.</li>'
+          + '<li>Contours des régions : ' + a('https://github.com/gregoiredavid/france-geojson', 'france-geojson') + ' (d’après l’IGN et Etalab, Licence Ouverte).</li>'
           + '<li>Polices : Unbounded et Outfit (Google Fonts, SIL Open Font License).</li>'
           + '<li>Inspiré de WikiMasters. Réalisé avec l’aide de Claude (Anthropic).</li></ul>';
       }

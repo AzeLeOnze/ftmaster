@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const FT = window.FT = {};
-  FT.VERSION = '0.2.12';
+  FT.VERSION = '0.2.13';
   FT.D = window.FTDATA;
 
   FT.$ = function (s, r) { return (r || document).querySelector(s); };
@@ -143,6 +143,7 @@
     city: '<path d="M2 21V10l5-3v3l5-3v3h1V3h6v7h3v11zm4-2h2v-2H6zm0-4h2v-2H6zm5 4h2v-2h-2zm0-4h2v-2h-2zm5 4h2v-2h-2zm0-4h2v-2h-2zm0-4h2V9h-2zm0-4h2V5h-2z"/>',
     tower: '<path d="M11 2h2l.6 5H15l1.4 6h-1.6l2.2 9h-2.3l-.9-3.5h-3.6L9.3 22H7l2.2-9H7.6L9 7h1.4zm-.1 14.5h2.2l-.8-3.5h-.6z"/>'
   };
+  Object.assign(IC, window.FT_REGION_ICONS || {});   // contours des régions (js/regions.js, chargé avant)
   FT.icon = function (name, cls) {
     return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[name] || IC.star) + '</svg>';
   };

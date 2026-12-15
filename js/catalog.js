@@ -112,19 +112,19 @@
 
   /* ---------- albums (régions) et séries (départements) ---------- */
   const ALB = [
-    ['Île-de-France', 'idf', '#7c8cff', 'tower'],
-    ['Hauts-de-France', 'hdf', '#f2a33a', 'flag'],
-    ['Normandie', 'nor', '#36c7a0', 'wave'],
-    ['Bretagne', 'bre', '#4a8dff', 'wave'],
-    ['Pays de la Loire', 'pdl', '#2ec2d6', 'compass'],
-    ['Centre-Val de Loire', 'cvl', '#7fd35a', 'crown'],
-    ['Grand Est', 'ge', '#e0607e', 'city'],
-    ['Bourgogne-Franche-Comté', 'bfc', '#c46bff', 'heart'],
-    ['Auvergne-Rhône-Alpes', 'ara', '#5fd0ff', 'mountain'],
-    ["Provence-Alpes-Côte d'Azur", 'paca', '#ffb547', 'sparkle'],
-    ['Corse', 'cor', '#ff7a59', 'mountain'],
-    ['Occitanie', 'occ', '#ff5a6a', 'star'],
-    ['Nouvelle-Aquitaine', 'na', '#58e0b0', 'wave'],
+    ['Île-de-France', 'idf', '#7c8cff', 'r-idf'],
+    ['Hauts-de-France', 'hdf', '#f2a33a', 'r-hdf'],
+    ['Normandie', 'nor', '#36c7a0', 'r-nor'],
+    ['Bretagne', 'bre', '#4a8dff', 'r-bre'],
+    ['Pays de la Loire', 'pdl', '#2ec2d6', 'r-pdl'],
+    ['Centre-Val de Loire', 'cvl', '#7fd35a', 'r-cvl'],
+    ['Grand Est', 'ge', '#e0607e', 'r-ge'],
+    ['Bourgogne-Franche-Comté', 'bfc', '#c46bff', 'r-bfc'],
+    ['Auvergne-Rhône-Alpes', 'ara', '#5fd0ff', 'r-ara'],
+    ["Provence-Alpes-Côte d'Azur", 'paca', '#ffb547', 'r-paca'],
+    ['Corse', 'cor', '#ff7a59', 'r-cor'],
+    ['Occitanie', 'occ', '#ff5a6a', 'r-occ'],
+    ['Nouvelle-Aquitaine', 'na', '#58e0b0', 'r-na'],
     ['Outre-mer', 'om', '#2fe0c8', 'palm']
   ];
   FT.ALBUMS = ALB.map(function (a, k) { return { k: k, name: a[0], id: a[1], color: a[2], icon: a[3], regs: [], sets: [] }; });

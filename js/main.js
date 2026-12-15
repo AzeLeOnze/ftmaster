@@ -4,6 +4,9 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.13', date: '2026-12-15', quiet: true, items: [
+      'Les régions ont maintenant leur vraie forme (contour) en guise d’icône : collection, Marché, escapades.'
+    ] },
     { v: '0.2.12', date: '2026-12-15', quiet: true, items: [
       'Marché : les pochettes régionales s’achètent aussi par 5 et par 10.'
     ] },

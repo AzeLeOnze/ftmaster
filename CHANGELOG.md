@@ -1,5 +1,9 @@
 # FTMaster — journal des versions
 
+## 0.2.13 — 15 décembre 2026 (mise à jour discrète)
+
+- Icônes des régions = leur contour réel : `tools/build-regions.py` (france-geojson simplifié → Douglas-Peucker, îles minuscules écartées) écrit `js/regions.js` (`window.FT_REGION_ICONS`, chargé avant `core.js`, fusionné dans la table des icônes) ; albums `r-<id>`. Outre-mer garde le palmier. Crédit ajouté.
+
 ## 0.2.12 — 15 décembre 2026 (mise à jour discrète)
 
 - Marché : boutons ×5 / ×10 sous chaque pochette régionale (même chemin que les autres pochettes : `G.buyPacks`, `FX.openMany`).
