@@ -4,6 +4,12 @@
   const $ = FT.$, G = FT.G, UI = FT.UI;
 
   FT.PATCHNOTES = [
+    { v: '0.2.14', date: '2026-12-16', items: [
+      'Nouveau : les cartes souhait ! Dans ton profil, choisis jusqu’à 3 communes que tu rêves d’avoir. Chacune a 0,03 % de chance en plus de tomber à chaque carte d’une pochette qui peut la contenir.',
+      'Quand une carte souhait sort, elle a droit à une animation dorée et une notification, puis quitte ta liste.',
+      'Tes amis voient tes cartes souhait sur ta fiche (tu peux les cacher dans ton profil).',
+      'Marché : les prix des pochettes régionales (×1, ×5, ×10) sont affichés en haut de la section.'
+    ] },
     { v: '0.2.13', date: '2026-12-15', quiet: true, items: [
       'Les régions ont maintenant leur vraie forme (contour) en guise d’icône : collection, Marché, escapades.'
     ] },

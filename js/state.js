@@ -51,6 +51,7 @@
       inv: { decouverte: 3, villes: 1 }, anchor: Date.now(), secret: [],
       pity: { e: 0, l: 0, m: 0 }, own: {}, fresh: {}, deck: [], setDone: {}, mile: {},
       tour: { best: 0, wins: {} },
+      wish: { ids: [], hidden: false },
       guess: { best: 0, lastDay: '', lastScore: 0, streak: 0, games: 0, found: 0, share: '' },
       stats: { packs: 0, cards: 0, duelsW: 0, duelsL: 0, duelsD: 0, quiz: 0, quizPerfect: 0, bestStreak: 0, exp: 0, fuse: 0, sold: 0, bought: 0, ecusEarned: 0, firstWinDay: '', streakDay: '', bestQuiz: 0 },
       quests: { day: '', ids: [], prog: {}, done: {}, bonus: false, regs: [] },
@@ -317,8 +318,18 @@
     if (x < 0.0875 * k) return 1;
     return 0;
   }
-  // ajoute un exemplaire à la collection ; renvoie { isNew, newFin }
+  // une carte souhait obtenue quitte la liste ; hors pochette (l'animation s'en charge) on prévient tout de suite
+  let packing = false;
   function addCard(id, fin) {
+    const w = st.wish.ids.indexOf(id);
+    if (w >= 0) st.wish.ids.splice(w, 1);
+    const r = addCard0(id, fin);
+    r.wish = w >= 0;
+    if (r.wish && !packing) FT.emit('wish', { id: id });
+    return r;
+  }
+  // ajoute un exemplaire à la collection ; renvoie { isNew, newFin }
+  function addCard0(id, fin) {
     const o = st.own[id];
     const bit = 1 << (fin || 0);
     if (!o) { st.own[id] = [1, bit, 1]; st.fresh[id] = 1; return { isNew: true, newFin: fin > 0 }; }
@@ -362,19 +373,29 @@
     if (top() >= 4) st.pity.l = 0;
     if (top() >= 5) st.pity.m = 0;
     rars.sort(function (a, b) { return a - b; });
+    // cartes souhait : +0,03 % par carte de la pochette, si la carte souhaitée fait partie de la pochette
+    const th = FT.THEMES[P.theme] || FT.THEMES.all;
+    let wishSlot = -1, wishI = -1;
+    st.wish.ids.forEach(function (id) {
+      const wi = FT.idx(id);
+      if (wishSlot >= 0 || wi == null || (th.filter && !th.filter(wi))) return;
+      for (let k = 0; k < rars.length && wishSlot < 0; k++) if (Math.random() < G.WISH_BONUS) { wishSlot = k; wishI = wi; }
+    });
     let xp = type === 'tricolore' ? 120 : type === 'villes' ? 70 : 30;
     const regSeen = {}, used = {};
-    const pulls = rars.map(function (r) {
-      let i = FT.pickCard(P.theme, r), tries = 0;
-      while (used[i] && tries++ < 6) i = FT.pickCard(P.theme, r);   // pas deux fois la même carte dans une pochette
+    packing = true;
+    const pulls = rars.map(function (r, k) {
+      let i = k === wishSlot ? wishI : FT.pickCard(P.theme, r), tries = 0;
+      while (k !== wishSlot && (used[i] || i === wishI) && tries++ < 6) i = FT.pickCard(P.theme, r);   // pas deux fois la même carte dans une pochette
       used[i] = 1;
       const c = FT.card(i);
       const fin = rollFin(type);
       const res = addCard(c.id, fin);
       if (res.isNew) xp += FT.rar(c.r).xp;
       regSeen[c.album] = 1;
-      return { id: c.id, fin: fin, isNew: res.isNew, newFin: res.newFin };
+      return { id: c.id, fin: fin, isNew: res.isNew, newFin: res.newFin, wish: res.wish };
     });
+    packing = false;
     st.stats.packs++; st.stats.cards += pulls.length;
     G.save();
     G.quest('open', 1);
@@ -585,6 +606,14 @@
   };
   G.tourBest = function () { return st.tour.best; };
   G.tourWins = function (k) { return st.tour.wins[k] || 0; };
+
+  /* ---------- cartes souhait ---------- */
+  G.WISH_BONUS = 0.0003;
+  G.wishes = function () { return st.wish.ids.slice(); };
+  G.wishHidden = function () { return !!st.wish.hidden; };
+  G.canWish = function (id) { const c = FT.card(id); return !!c && c.r < 6; };   // ni Paris (Capitale) ni Souvenir : jamais en pochette
+  G.setWishes = function (ids) { st.wish.ids = ids.filter(function (id, k) { return G.canWish(id) && ids.indexOf(id) === k; }).slice(0, 3); G.save(); changed(); };
+  G.setWishHidden = function (v) { st.wish.hidden = !!v; G.save(); changed(); };
 
   /* ---------- GuessR ---------- */
   G.guessInfo = function () { return st.guess; };

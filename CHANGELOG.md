@@ -1,5 +1,10 @@
 # FTMaster — journal des versions
 
+## 0.2.14 — 16 décembre 2026
+
+- Cartes souhait (`st.wish = {ids, hidden}`) : 3 au plus, choisies parmi toutes les communes sauf Capitale (Paris) et Souvenir (`G.canWish`). Dans `G.open`, chaque carte de la pochette a `G.WISH_BONUS` (0,0003) de chance d'être une carte souhait si elle appartient au thème de la pochette. Obtenue (pochette, escapade, GuessR…) : retirée de la liste ; animation dorée et bandeau dans `flip`, badge dans les récapitulatifs, toast + notification système (`UI.wishToast`, événement `wish` hors pochette). Profil public : `s.wish` (vide si cachée), affiché sur la fiche d'un ami seulement.
+- Marché : prix ×1 / ×5 / ×10 des pochettes régionales dans le titre de la section ; boutons « ×5 » / « ×10 » sans prix.
+
 ## 0.2.13 — 15 décembre 2026 (mise à jour discrète)
 
 - Icônes des régions = leur contour réel : `tools/build-regions.py` (france-geojson simplifié → Douglas-Peucker, îles minuscules écartées) écrit `js/regions.js` (`window.FT_REGION_ICONS`, chargé avant `core.js`, fusionné dans la table des icônes) ; albums `r-<id>`. Outre-mer garde le palmier. Crédit ajouté.

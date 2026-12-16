@@ -21,6 +21,12 @@
     setTimeout(function () { t.remove(); }, life + 500);
   };
   // notification du système (si le joueur l'a activée et que la page est en arrière-plan)
+  UI.wishToast = function (id) {
+    const c = FT.card(id);
+    UI.toast('Souhait exaucé : ' + c.name + ' rejoint ta collection !', 'sparkle', '#ffd36b', function () { UI.cardDetail(id); });
+    UI.sysNotify('Souhait exaucé !', c.name + ' rejoint ta collection.');
+  };
+  FT.on('wish', function (d) { UI.wishToast(d.id); });
   UI.sysNotify = function (title, body) {
     try {
       if (!G.settings().notif || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
@@ -687,10 +693,10 @@
       return '<div class="shopPack">' + FT.FX.packArt(t, 'small') + '<div><b>' + P.name + '</b><small>' + esc(P.desc) + '</small><div class="buyRow">' + [1, 5, 10].map(function (q) {
         return '<button class="btn ' + (q === 1 ? 'gold' : '') + ' sm" data-bp="' + t + '" data-q="' + q + '"' + (G.ecus() < P.price * q ? ' disabled' : '') + '>' + (q > 1 ? '<span class="bq">×' + q + '</span>' : '') + FT.icon('coin') + fmt(P.price * q) + '</button>';
       }).join('') + '</div></div></div>';
-    }).join('') + '</div><h2 class="sec">Pochettes régionales <small class="muted">· 450 écus</small></h2><div class="destGrid">' + FT.ALBUMS.map(function (a) {
+    }).join('') + '</div><h2 class="sec">Pochettes régionales <small class="regPrices">' + [1, 5, 10].map(function (q) { return '<span>×' + q + ' <b>' + fmt(450 * q) + ' écus</b>' + FT.icon('coin') + '</span>'; }).join('') + '</small></h2><div class="destGrid">' + FT.ALBUMS.map(function (a) {
       const t = 'a:' + a.id, price = FT.PACKS[t].price;
       return '<div class="destCell"><button class="dest" style="--ac:' + a.color + '" data-bp="' + t + '"' + (G.ecus() < price ? ' disabled' : '') + '>' + FT.icon(a.icon) + '<span>' + esc(a.name) + '</span></button>'
-        + '<div class="destQ">' + [5, 10].map(function (q) { return '<button class="btn sm" data-bp="' + t + '" data-q="' + q + '"' + (G.ecus() < price * q ? ' disabled' : '') + '><span class="bq">×' + q + '</span>' + FT.icon('coin') + fmt(price * q) + '</button>'; }).join('') + '</div></div>';
+        + '<div class="destQ">' + [5, 10].map(function (q) { return '<button class="btn sm" data-bp="' + t + '" data-q="' + q + '"' + (G.ecus() < price * q ? ' disabled' : '') + ' title="' + fmt(price * q) + ' écus">×' + q + '</button>'; }).join('') + '</div></div>';
     }).join('') + '</div></section>';
     const s1 = G.sellPlan('surplus'), s2 = G.sellPlan('all');
     h += '<section class="panel"><h2 class="sec">' + FT.icon('sell') + ' Vendre les doublons</h2><div class="sellRow"><div><b>Garder de quoi faire rayonner</b><small>Garde assez d’exemplaires pour monter chaque carte au niveau 5 et vend le reste : ' + s1.copies + ' exemplaire' + (s1.copies > 1 ? 's' : '') + '.</small></div><button class="btn sm" data-sell="surplus"' + (s1.copies ? '' : ' disabled') + '>+' + fmt(s1.ecus) + ' écus</button></div>'
@@ -808,6 +814,7 @@
     const ST = [['Prestige', fmt(pl.s.score) + ' pts'], ['Communes', fmt(pl.s.cards)], ['Grand Tour', pl.s.tour + ' / 21'], ['Duels gagnés', fmt(pl.s.duels)], ['Départements complets', fmt(pl.s.deps)], ['Plus ou Moins', fmt(pl.s.pm)], ['Quiz à 10/10', fmt(pl.s.quiz)], ['Succès', pl.s.ach + ' / ' + FT.ACH.length]];
     UI.modal('<div class="plHead">' + FT.avatarHTML(pl, 84) + '<div><div class="kicker">Niv. ' + pl.lv + ' · ' + esc(pl.title) + '</div><h2>' + esc(pl.name) + '</h2>' + (rel === 'friend' ? '<span class="chipS">' + FT.icon('heart') + ' Ami</span>' : '') + '</div></div>'
       + '<h3>Sa vitrine</h3>' + (pl.show.length ? '<div class="showcase">' + pl.show.map(function (x) { return '<button class="gItem" data-card="' + x[0] + '">' + A.card(x[0], { lv: x[1], fin: x[2] }) + '</button>'; }).join('') + '</div>' : '<p class="muted sm">Pas encore de communes en vitrine.</p>')
+      + ((rel === 'friend' || rel === 'me') && pl.s.wish.length ? '<h3>Ses cartes souhait</h3><div class="showcase">' + pl.s.wish.map(function (id) { return '<button class="gItem" data-card="' + id + '">' + A.card(id, { nofx: true }) + (G.own(id) ? '<span class="owned">' + FT.icon('check') + ' Tu l’as</span>' : '') + '</button>'; }).join('') + '</div>' : '')
       + '<div class="statGrid sm">' + ST.map(function (x) { return '<div class="stat"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('') + '</div>'
       + '<div class="mBtns">' + btn + '<button class="btn" data-close>Fermer</button></div>', { cls: 'wide' });
     const m = $('#modal');
@@ -1017,6 +1024,37 @@
     img.src = url;
   }
   // vitrine : 3 communes au choix parmi la collection
+  // cartes souhait : 3 communes de toute la France, cherchées par leur nom
+  function wishModal() {
+    const sel = G.wishes();
+    UI.modal('<h2>' + FT.icon('sparkle') + ' Mes cartes souhait</h2><p class="muted sm">Choisis jusqu’à 3 communes que tu rêves d’avoir. Chacune a 0,03 % de chance en plus d’apparaître à chaque carte d’une pochette qui peut la contenir.</p>'
+      + '<div class="wishSel" id="wSel"></div><div class="search">' + FT.icon('search') + '<input id="wQ" type="search" placeholder="Chercher une commune" autocomplete="off"></div><div class="cardGrid sm shPick" id="wList"></div>'
+      + '<div class="mBtns"><button class="btn" data-close>Annuler</button><button class="btn primary" id="wOk">Valider</button></div>', { cls: 'wide' });
+    const list = $('#wList'), q = $('#wQ'), selEl = $('#wSel');
+    const drawSel = function () {
+      selEl.innerHTML = sel.length ? sel.map(function (id, k) { return '<button class="chipS" data-wrm="' + k + '">' + FT.icon('sparkle') + ' ' + esc(FT.card(id).name) + ' ' + FT.icon('close') + '</button>'; }).join('') : '<span class="muted sm">Aucune carte souhait pour l’instant.</span>';
+      $$('[data-wrm]', selEl).forEach(function (b) { b.onclick = function () { sel.splice(+b.dataset.wrm, 1); drawSel(); drawList(); }; });
+    };
+    const drawList = function () {
+      const t = FT.norm(q.value);
+      if (t.length < 2) { list.innerHTML = '<p class="muted">Tape au moins 2 lettres du nom d’une commune.</p>'; return; }
+      const ids = [];
+      for (let i = 0; i < FT.N && ids.length < 36; i++) if (FT.normName(i).indexOf(t) === 0 && G.canWish(FT.codeOf(i))) ids.push(FT.codeOf(i));
+      for (let i = 0; i < FT.N && ids.length < 36; i++) if (FT.normName(i).indexOf(t) > 0 && G.canWish(FT.codeOf(i))) ids.push(FT.codeOf(i));
+      list.innerHTML = ids.map(function (id) { const on = sel.indexOf(id) >= 0; return '<button class="gItem' + (on ? ' inDeck' : '') + '" data-w="' + id + '">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id), nofx: true }) + (on ? '<span class="powb">' + FT.icon('sparkle') + '</span>' : '') + '</button>'; }).join('') || '<p class="muted">Aucune commune trouvée.</p>';
+      $$('[data-w]', list).forEach(function (b) {
+        b.onclick = function () {
+          const id = b.dataset.w, k = sel.indexOf(id);
+          if (k >= 0) sel.splice(k, 1);
+          else if (sel.length >= 3) { UI.toast('3 cartes souhait au maximum : retires-en une d’abord', 'sparkle', '#8784b4'); return; }
+          else sel.push(id);
+          S.click(); drawSel(); drawList();
+        };
+      });
+    };
+    q.oninput = drawList; drawSel(); drawList(); q.focus();
+    $('#wOk').onclick = function () { G.setWishes(sel); UI.closeModal(); S.magic(); UI.refresh(); };
+  }
   // vitrine : 3 cases en haut ; on touche une case pour la remplacer, une croix pour la vider
   function showcaseModal(startSlot) {
     let sel = G.profile().show.slice(), active = startSlot != null ? startSlot : Math.min(sel.length, 2);
@@ -1066,6 +1104,12 @@
       const id = pr.show[k];
       return id ? '<div class="showCell"><button class="gItem" data-pickshow="' + k + '" title="Remplacer">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id) }) + '</button><button class="rm" data-unshow="' + k + '" aria-label="Retirer de la vitrine">' + FT.icon('close') + '</button></div>' : '<button class="slot empty" data-pickshow="' + k + '">' + FT.icon('cards') + '</button>';
     }).join('') + '</div><p class="muted sm">Prestige : <b>' + fmt(G.prestige()) + ' points</b> (chaque commune compte selon sa rareté, de 1 point pour une Commune à 2 000 pour Paris).</p></section>';
+    const wl = G.wishes();
+    h += '<section class="panel"><div class="ladHead"><h2 class="sec">' + FT.icon('sparkle') + ' Mes cartes souhait <small class="muted">+0,03 % de chance de tomber dans une pochette</small></h2><button class="btn sm" id="pWish">' + FT.icon('search') + ' Choisir</button></div><div class="showcase">' + [0, 1, 2].map(function (k) {
+      const id = wl[k];
+      return id ? '<div class="showCell"><button class="gItem" data-card="' + id + '">' + A.card(id, { lv: G.lv(id), fin: G.bestFin(id), nofx: true }) + '</button><button class="rm" data-unwish="' + k + '" aria-label="Retirer ce souhait">' + FT.icon('close') + '</button></div>' : '<button class="slot empty" data-pickwish>' + FT.icon('sparkle') + '</button>';
+    }).join('') + '</div><label class="tgl"><input type="checkbox" id="pWishShow"' + (G.wishHidden() ? '' : ' checked') + '> Visible par mes amis</label>'
+      + '<p class="muted sm">Quand tu obtiens une carte souhait, elle a droit à une animation spéciale et quitte la liste. Paris et les cartes Souvenir ne se souhaitent pas.</p></section>';
     const S2 = [['Communes', fmt(G.distinct())], ['Pochettes ouvertes', fmt(st.packs)], ['Cartes tirées', fmt(st.cards)], ['Duels gagnés', fmt(st.duelsW) + ' / ' + fmt(st.duelsW + st.duelsL + st.duelsD)], ['Grand Tour', G.tourBest() + ' / 21'], ['Quiz (meilleur)', st.bestQuiz + '/10'], ['Plus ou Moins (record)', fmt(st.bestStreak)], ['Écus gagnés', fmt(st.ecusEarned)], ['Départements complets', fmt(G.setsDone('dep'))], ['Collections spéciales', G.setsDone('special') + ' / ' + FT.SPECIALS.length]];
     h += '<section class="statGrid">' + S2.map(function (x) { return '<div class="stat"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>'; }).join('') + '</section>';
     h += '<section class="panel"><h2 class="sec">' + FT.icon('trophy') + ' Succès <small class="muted">' + achDone + ' / ' + FT.ACH.length + '</small></h2><div class="achGrid">' + FT.ACH.map(function (a) {
@@ -1094,6 +1138,10 @@
     if ((p.t || 'me') !== 'me') { afterSocial(p, el); return; }
     $('#pAv').onclick = avatarModal;
     $('#pShow').onclick = function () { showcaseModal(null); };
+    $('#pWish').onclick = wishModal;
+    $$('[data-pickwish]', el).forEach(function (b) { b.onclick = wishModal; });
+    $$('[data-unwish]', el).forEach(function (b) { b.onclick = function () { const w = G.wishes(); w.splice(+b.dataset.unwish, 1); G.setWishes(w); S.click(); UI.refresh(); }; });
+    $('#pWishShow').onchange = function () { G.setWishHidden(!this.checked); UI.toast(this.checked ? 'Tes amis voient tes cartes souhait' : 'Cartes souhait cachées', 'sparkle', '#8784b4'); };
     $$('[data-pickshow]', el).forEach(function (b) { b.onclick = function () { showcaseModal(b.dataset.pickshow === '' ? null : +b.dataset.pickshow); }; });
     $$('[data-unshow]', el).forEach(function (b) { b.onclick = function () { const sh = G.profile().show.slice(); sh.splice(+b.dataset.unshow, 1); G.setShowcase(sh); S.click(); UI.refresh(); }; });
     $('#pEdit').onclick = function () {

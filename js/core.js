@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const FT = window.FT = {};
-  FT.VERSION = '0.2.13';
+  FT.VERSION = '0.2.14';
   FT.D = window.FTDATA;
 
   FT.$ = function (s, r) { return (r || document).querySelector(s); };

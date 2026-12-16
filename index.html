@@ -659,6 +659,17 @@ body.calm .card,body.calm .cGlow,body.calm .cFx,body.calm .cFx::before,body.calm
 .dest{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-weight:600;font-size:14px}
 .dest .ic{color:var(--ac);width:20px;height:20px}
 .destCell{display:flex;flex-direction:column;gap:5px}
+.regPrices{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-left:8px;font:500 13px/1.3 var(--body,inherit);color:var(--tx2)}
+.regPrices span{display:inline-flex;align-items:center;gap:4px}
+.regPrices b{color:var(--tx);font-weight:700}
+.regPrices .ic{width:14px;height:14px;color:var(--gold)}
+.wishb{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-weight:800;font-size:13px;color:#2a1a00;background:linear-gradient(90deg,#ffd36b,#fff1b8,#ffd36b);box-shadow:0 0 18px -2px #ffd36b}
+.wishb .ic{width:14px;height:14px}
+.wishb.mini{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);z-index:5;font-size:11px;padding:2px 8px;white-space:nowrap}
+.opFocus.wish .flipper{animation:wishGlow 1.6s ease-in-out infinite}
+@keyframes wishGlow{0%,100%{filter:drop-shadow(0 0 14px rgba(255,211,107,.55))}50%{filter:drop-shadow(0 0 34px rgba(255,211,107,.95))}}
+.wishSel{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+@media (prefers-reduced-motion:reduce){.opFocus.wish .flipper{animation:none;filter:drop-shadow(0 0 22px rgba(255,211,107,.8))}}
 .destCell .dest{flex:1;width:100%}
 .destQ{display:flex;gap:5px}
 .destQ .btn{flex:1;height:28px;padding:0 6px;font-size:12px;gap:4px}
@@ -966,22 +977,22 @@ button.gsClue:hover:not(:disabled){border-color:#ff8a3d}
 <div id="toasts" aria-live="polite"></div>
 <canvas id="fxc"></canvas>
 
-<script src="js/data.js?v=0.2.13"></script>
-<script src="js/regions.js?v=0.2.13"></script>
-<script src="js/core.js?v=0.2.13"></script>
-<script src="js/catalog.js?v=0.2.13"></script>
-<script src="js/art.js?v=0.2.13"></script>
-<script src="js/state.js?v=0.2.13"></script>
-<script src="js/fx.js?v=0.2.13"></script>
-<script src="js/duel.js?v=0.2.13"></script>
-<script src="js/quiz.js?v=0.2.13"></script>
-<script src="js/map.js?v=0.2.13"></script>
-<script src="js/guess.js?v=0.2.13"></script>
-<script src="js/firebase-config.js?v=0.2.13"></script>
-<script src="js/social.js?v=0.2.13"></script>
-<script src="js/ui.js?v=0.2.13"></script>
-<script src="js/legal.js?v=0.2.13"></script>
-<script src="js/main.js?v=0.2.13"></script>
+<script src="js/data.js?v=0.2.14"></script>
+<script src="js/regions.js?v=0.2.14"></script>
+<script src="js/core.js?v=0.2.14"></script>
+<script src="js/catalog.js?v=0.2.14"></script>
+<script src="js/art.js?v=0.2.14"></script>
+<script src="js/state.js?v=0.2.14"></script>
+<script src="js/fx.js?v=0.2.14"></script>
+<script src="js/duel.js?v=0.2.14"></script>
+<script src="js/quiz.js?v=0.2.14"></script>
+<script src="js/map.js?v=0.2.14"></script>
+<script src="js/guess.js?v=0.2.14"></script>
+<script src="js/firebase-config.js?v=0.2.14"></script>
+<script src="js/social.js?v=0.2.14"></script>
+<script src="js/ui.js?v=0.2.14"></script>
+<script src="js/legal.js?v=0.2.14"></script>
+<script src="js/main.js?v=0.2.14"></script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 </script></body>

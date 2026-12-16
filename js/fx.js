@@ -248,6 +248,16 @@
       if (c.r >= 5) { FX.ring(pt[0], pt[1], '#ffffff', 20, 600, 1.4, 12, true); FX.stars(pt[0], pt[1], ['#ff4f6d', '#ffffff', '#5b8cff'], 50, 600); }
       if (p.fin) FX.glitter(pt[0], pt[1], 40, 220, [FT.FINS[p.fin].color, '#ffffff']);
       let info = '<span class="rpill" style="--rc:' + R.color + '">' + A.gem(R.color) + R.name + '</span>';
+      if (p.wish) {   // carte souhait : pluie dorée et bandeau
+        fl.parentNode.classList.add('wish');
+        FX.rays(pt[0], pt[1], '#ffd36b', 26);
+        FX.ring(pt[0], pt[1], '#ffd36b', 30, 460, 1.3, 9, true);
+        FX.stars(pt[0], pt[1], ['#ffd36b', '#ffffff', '#ff8fd8'], 80, 560);
+        FX.confetti(pt[0], pt[1] - 80, 110, ['#ffd36b', '#ffffff', '#ff8fd8', '#7c8cff']);
+        S.reveal(6);
+        info = '<span class="wishb">' + FT.icon('sparkle') + ' Souhait exaucé !</span>' + info;
+        wishNotice(p);
+      }
       if (p.isNew) info += '<span class="newb">Nouvelle !</span>';
       else info += '<span class="dupb">Doublon · ×' + G.count(p.id) + '</span>';
       if (p.fin) info += '<span class="finb f' + p.fin + '">' + FT.FINS[p.fin].name + '</span>';
@@ -256,6 +266,8 @@
       $('#opInfo').innerHTML = info;
     }, fast() ? 60 : 200);
   }
+  function wishNotice(p) { if (p.wish && !p.wishSeen) { p.wishSeen = true; FT.UI.wishToast(p.id); } }
+  const wishBadge = function (p) { return p.wish ? '<span class="wishb mini">' + FT.icon('sparkle') + ' Souhait</span>' : ''; };
   function summary() {
     FX.raysOff();
     const stg = $('#opStage');
@@ -265,7 +277,8 @@
     stg.innerHTML = '<div class="opSum"><div class="opSumT">' + FT.esc(FT.PACKS[O.res.type].name) + ' <span class="xpv">+' + O.res.xp + ' XP</span></div><div class="opGrid">'
       + O.res.pulls.map(function (p, k) {
         const c = FT.card(p.id);
-        return '<button class="opMini" data-id="' + p.id + '" style="--d:' + (k * 70) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id) }) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
+        wishNotice(p);
+        return '<button class="opMini" data-id="' + p.id + '" style="--d:' + (k * 70) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id) }) + wishBadge(p) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
       }).join('') + '</div>'
       + '<div class="opBtns"><button class="btn" id="opClose">Continuer</button>'
       + (more ? '<button class="btn primary" id="opAgain">' + FT.icon('pack') + ' Ouvrir la suivante <span class="cnt">' + G.inv(O.res.orig) + '</span></button>' : '') + '</div></div>';
@@ -321,14 +334,15 @@
     const qc = $('#opQ'); if (qc) qc.remove();
     const pulls = Q.pulls.slice(), type = Q.type, n = Q.n, opened = Q.k;
     const rk = function (p) { const r = FT.card(p.id).r; return r === 7 ? -1 : r; };
-    pulls.sort(function (a, b) { return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || rk(b) - rk(a) || (b.fin || 0) - (a.fin || 0); });
+    pulls.sort(function (a, b) { return (b.wish ? 1 : 0) - (a.wish ? 1 : 0) || (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || rk(b) - rk(a) || (b.fin || 0) - (a.fin || 0); });
+    pulls.forEach(wishNotice);
     const news = pulls.filter(function (p) { return p.isNew; }).length, show = pulls.slice(0, 15), rest = pulls.length - show.length;
     const best = pulls.slice().sort(function (a, b) { return rk(b) - rk(a); })[0], bc = FT.card(best.id);
     const more = G.inv(type);
     $('#opStage').innerHTML = '<div class="opSum"><div class="opSumT">' + opened + ' × ' + FT.esc(FT.PACKS[type].name) + ' <span class="xpv">+' + FT.fmt(Q.xp) + ' XP</span></div>'
       + '<p class="muted center manyInfo">' + pulls.length + ' cartes · ' + news + ' nouvelle' + (news > 1 ? 's' : '') + ' · la plus rare : <b style="color:' + FT.rar(bc.r).color + '">' + FT.esc(bc.name) + '</b></p>'
       + '<div class="opGrid many">' + show.map(function (p, k) {
-        return '<button class="opMini" data-id="' + p.id + '" style="--d:' + (k * 40) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id), nofx: true }) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
+        return '<button class="opMini" data-id="' + p.id + '" style="--d:' + (k * 40) + 'ms">' + A.card(p.id, { fin: p.fin, lv: G.lv(p.id), nofx: true }) + wishBadge(p) + (p.isNew ? '<span class="newb">Nouvelle</span>' : '<span class="dupb">×' + G.count(p.id) + '</span>') + '</button>';
       }).join('') + '</div>'
       + (rest > 0 ? '<p class="muted center sm">… et ' + rest + ' autre' + (rest > 1 ? 's' : '') + ' carte' + (rest > 1 ? 's' : '') + ', à retrouver dans ta collection</p>' : '')
       + '<div class="opBtns"><button class="btn" id="opClose">Continuer</button>'
